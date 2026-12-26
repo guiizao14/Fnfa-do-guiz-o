@@ -371,7 +371,77 @@ const zetti = () => pessoa({ pele: [0.86, 0.68, 0.58], blusa: [0.05, 0.05, 0.065
 const mari = () => pessoa({ pele: [0.62, 0.42, 0.32], blusa: [0.9, 0.55, 0.72], blusa2: [0.96, 0.75, 0.85], cabelo: 'longo', corCab: [0.5, 0.1, 0.32], fone: [0.95, 0.9, 0.95], foneLuz: [1, 0.4, 0.75], orelhas: true });
 const vovo = () => pessoa({ pele: [0.8, 0.6, 0.5], blusa: [0.32, 0.36, 0.2], blusa2: [0.42, 0.32, 0.2], cabelo: 'calvo', corCab: [0.82, 0.82, 0.82], fone: [0.18, 0.12, 0.08], foneLuz: [1, 0.6, 0.2], bigode: true, boina: true, oculos: true, olhosCor: [0.2, 0.35, 0.5] });
 
-export const PERSONAGENS = { lurker, entregador, moderadora, lag, zetti, mari, vovo };
+
+// ──────────────────────────── O SÍNDICO ────────────────────────────
+// Regata encardida, calça de pijama, chinelo, um molho de chaves e duas lanternas enfiadas no lugar dos olhos.
+function sindico() {
+  const pele = (x, y, z) => { const v = abs(ruido(x * 27, y * 27, z * 27)); let c = mix([0.66, 0.5, 0.42], [0.42, 0.29, 0.26], 0.42 + fbm(x * 10, y * 10, z * 10) * 1.5); return v < 0.06 ? mix(c, [0.32, 0.16, 0.2], (0.06 - v) * 9) : c; };
+  const regata = (x, y, z) => { const m = fbm(x * 6 + 9, y * 6, z * 6, 4); return mix(mix([0.68, 0.66, 0.6], [0.42, 0.36, 0.24], 0.35 + m * 1.6), [0.24, 0.1, 0.05], passo(0.16, 0.34, m + (1.12 - y) * 0.12)); };
+  const pijama = (x, y, z) => mix(abs(((x * 26 + 40) % 1) - 0.5) < 0.16 ? [0.42, 0.44, 0.5] : [0.13, 0.17, 0.3], [0.08, 0.06, 0.05], 0.25 + fbm(x * 8, y * 8, z * 8) * 1.2);
+  const corte = 0.078, OX = 0.049, OY = 0.172;
+  const casco = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 0.175, -0.005, 0.107, 0.14, 0.124); d = smin(d, elip(x, y, z, 0, 0.062, 0.035, 0.098, 0.072, 0.09), 0.05); // papada
+    d = smin(d, elip(ax, y, z, 0.066, 0.115, 0.07, 0.034, 0.028, 0.032), 0.03); d = smin(d, caps(x, y, z, 0, 0.165, 0.112, 0, 0.118, 0.14, 0.013, 0.023), 0.018); // narigão
+    d = smin(d, elip(ax, y, z, 0.112, 0.15, -0.005, 0.014, 0.036, 0.024), 0.012); d = smin(d, caps(ax, y, z, 0.018, 0.213, 0.108, 0.088, 0.206, 0.07, 0.013), 0.02);
+    return d + fbm(x * 34, y * 24, z * 34) * 0.003 + abs(ruido(x * 12, y * 60, z * 12)) * 0.0016 * passo(0.2, 0.25, y);
+  };
+  const tubo = (x, y, z, r, a, b) => smax(hypot(abs(x) - OX, y - OY) - r, max(a - z, z - b), 0.004);
+  const boca = (x, y, z) => elip(x, y, z, 0, 0.066, 0.06, 0.074, 0.046, 0.074);
+  const dentesS = (x, y, z, cima) => { let d = 9; const P = 0.0155, i0 = floor(x / P); for (let i = i0 - 1; i <= i0 + 2; i++) { const tx = (i + 0.5) * P; if (abs(tx) > 0.07) continue; const zz = 0.036 + 0.088 * sqrt(max(0, 1 - (tx / 0.086) ** 2)) - 0.008, h = 0.022 + 0.012 * ruido(i * 3.3, cima ? 4 : 8, 0), y0 = corte + (cima ? 0.008 : -0.012), y1 = y0 + (cima ? -h : h); d = min(d, cx(x, y, z, tx, (y0 + y1) / 2, zz, 0.0042, h / 2, 0.0016, 0.001), cx(x, y, z, tx + 0.004, y1 + (cima ? 0.005 : -0.005), zz, 0.004, 0.0022, 0.0015, 0.0008)); } return d; }; // dentes de chave
+  const bigode = (x, y, z) => { const ax = abs(x); return smin(caps(ax, y, z, 0.0, 0.1, 0.135, 0.046, 0.092, 0.116, 0.014, 0.012), caps(ax, y, z, 0.046, 0.092, 0.116, 0.074, 0.062, 0.088, 0.012, 0.004), 0.012) + sin(x * 520 + y * 60) * 0.0016 + ruido(x * 90, y * 40, z * 90) * 0.002; };
+  const cabelo = (x, y, z) => max(casco(x, y, z) - 0.007 - 0.004 * ruido(x * 80, y * 20, z * 80), z - 0.02 - 0.03 * ruido(x * 30, y * 30, 0), abs(y - 0.13) - 0.062, 0.05 - abs(x) - max(0, -z) * 1.4);
+  const cabeca = (x, y, z) => {
+    let d = max(casco(x, y, z), corte + 0.003 - y); if (z < 0) d = min(d, casco(x, y, z) + 0.003); d = smax(d, -boca(x, y, z), 0.005); d = smax(d, -tubo(x, y, z, 0.037, 0.05, 0.3), 0.01);
+    const lente = min(tubo(x, y, z, 0.031, 0.02, 0.128), smax(tubo(x, y, z, 0.0365, 0.02, 0.148), -tubo(x, y, z, 0.029, 0.1, 0.3), 0.002)); d = min(d, lente);
+    return min(d, dentesS(x, y, z, true), bigode(x, y, z), cabelo(x, y, z), caps(x, y, z, 0, -0.1, -0.025, 0, 0.07, -0.015, 0.07, 0.074) + fbm(x * 24, y * 24, z * 24) * 0.003);
+  };
+  const corCab = (x, y, z) => {
+    const r = hypot(abs(x) - OX, y - OY);
+    if (r < 0.0292 && z > 0.1 && tubo(x, y, z, 0.031, 0.02, 0.128) < 0.002) return mat(mix([1, 0.93, 0.7], [1, 0.72, 0.34], passo(0.008, 0.029, r)), CAM.LISO, 0.08, 1);
+    if (r < 0.039 && tubo(x, y, z, 0.0365, 0.02, 0.148) < 0.002) return mat(mix([0.2, 0.19, 0.18], [0.3, 0.12, 0.06], passo(0, 0.35, fbm(x * 40, y * 40, z * 40))), CAM.METAL, 0.3);
+    if (min(dentesS(x, y, z, true), dentesS(x, y, z, false)) < 0.0013) return mat(mix([0.72, 0.55, 0.24], [0.4, 0.38, 0.36], 0.5 + ruido(x * 60, y * 30, 3) * 0.7), CAM.METAL, 0.24);
+    if (y > 0.05 && bigode(x, y, z) < 0.0016) return mat(mix([0.42, 0.4, 0.38], [0.16, 0.14, 0.13], 0.5 + ruido(x * 120, y * 30, z * 60) * 0.8), CAM.PANO, 0.8);
+    if (cabelo(x, y, z) < 0.0012) return mat(mix([0.34, 0.33, 0.32], [0.14, 0.13, 0.12], 0.5 + ruido(x * 90, y * 24, z * 90) * 0.8), CAM.PANO, 0.85);
+    if (boca(x, y, z) < 0.003) return mat([0.13, 0.02, 0.025], CAM.LISO, 0.2);
+    let c = pele(x, y, z); if (z > 0) c = mix(c, [0.17, 0.05, 0.05], passo(0.062, 0.036, r)); if (y < 0.1) c = mix(c, [0.3, 0.25, 0.23], 0.4 + ruido(x * 160, y * 160, z * 160) * 0.4); // barba por fazer
+    return mat(c, CAM.PELE, 0.4);
+  };
+  const mand = (x, y, z) => { let d = max(casco(x, y, z), y - corte + 0.003, -z - 0.005); d = smax(d, -boca(x, y, z), 0.005); return min(d, dentesS(x, y, z, false)); };
+  const corpoS = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 1.36, -0.02, 0.225, 0.215, 0.15); d = smin(d, elip(x, y, z, 0, 1.08, 0.065, 0.235, 0.205, 0.205), 0.08); // barriga
+    d = smin(d, caps(ax, y, z, 0.05, 1.53, -0.03, 0.235, 1.47, -0.02, 0.085, 0.076), 0.07); d = smin(d, elip(x, y, z, 0, 0.9, 0.0, 0.2, 0.13, 0.15), 0.06); return smin(d, elip(x, y, z, 0, 1.56, -0.07, 0.12, 0.075, 0.09), 0.06); // cangote
+  };
+  const naRegata = (x, y, z) => { const ax = abs(x), gola = z > 0 ? 1.47 : 1.52; return min(1.6 - y, y - 0.955, max(gola - y - max(0, 0.09 - ax) * 0.9, min(0.155 - ax, ax - 0.078)), 0.235 - ax * (y > 1.32 ? 1 + (y - 1.32) * 2.2 : 0.8)); };
+  const tronco = (x, y, z) => { const v = naRegata(x, y, z), k = passo(-0.004, 0.006, v); return corpoS(x, y, z) - 0.007 * k + (fbm(x * 9, y * 6, z * 9) * 0.013 + sin(y * 44 + x * 15 + fbm(x * 5, y * 5, z * 5) * 9) * 0.0028) * k + (y < 0.955 ? sin(y * 60 + x * 30) * 0.0022 - 0.012 : 0) + fbm(x * 30, y * 30, z * 30) * 0.0016; };
+  const corTr = (x, y, z) => { if (y < 0.958) return y > 0.925 ? mat([0.06, 0.045, 0.04], CAM.COURO, 0.5) : mat(pijama(x, y, z), CAM.PANO, 0.9); if (naRegata(x, y, z) > 0) return mat(regata(x, y, z), CAM.PANO, 0.88); const pelo = z > 0.05 && abs(x) < 0.12 && ruido(x * 110, y * 90, z * 40) > 0.25; return mat(pelo ? [0.24, 0.2, 0.18] : pele(x, y, z), CAM.PELE, 0.45); };
+  const braco = (x, y, z) => smin(caps(x, y, z, 0, 0.02, 0, 0, -0.32, 0, 0.068, 0.05), elip(x, y, z, 0, -0.13, 0.01, 0.063, 0.11, 0.06), 0.03) + fbm(x * 22, y * 16, z * 22) * 0.004;
+  const ante = (s) => { const m = mao(s, 0.17, 0.5, 1.38), f = (x, y, z) => smin(smin(caps(x, y, z, 0, 0.01, 0, 0, -0.34, 0, 0.05, 0.032), elip(x, y, z, 0, -0.09, 0.005, 0.055, 0.1, 0.052), 0.03), m.d(x, y + 0.34, z), 0.024) + fbm(x * 30, y * 22, z * 30) * 0.0028; return { f, c: (x, y, z) => mat(ruido(x * 130, y * 60, z * 130) > 0.35 && y > -0.36 ? [0.26, 0.2, 0.18] : mix(pele(x, y, z), [0.09, 0.06, 0.05], m.ponta(y + 0.34)), CAM.PELE, 0.44), fundo: -0.34 + m.fundo }; };
+  const coxa = (x, y, z) => caps(x, y, z, 0, 0.03, 0, 0, -0.44, 0.01, 0.108, 0.088) + fbm(x * 8, y * 6, z * 8) * 0.024 + sin(y * 34 + x * 18) * 0.003;
+  const barra = (x, y, z) => max(caps(x, y, z, 0, 0.0, 0, 0, -0.24, 0, 0.09, 0.094), -0.21 + 0.02 * ruido(x * 30, 0, z * 30) - y) + fbm(x * 9, y * 8, z * 9) * 0.022, sola = (x, y, z) => cx(x, y, z, 0, -0.438, 0.055, 0.052, 0.013, 0.138, 0.012);
+  const pe = (x, y, z) => { let d = smin(caps(x, y, z, 0, -0.1, -0.01, 0, -0.37, -0.01, 0.045, 0.036), elip(x, y, z, 0, -0.4, 0.045, 0.043, 0.034, 0.108), 0.04); for (let i = 0; i < 5; i++) d = smin(d, caps(x, y, z, (i - 2) * 0.0175, -0.41, 0.13, (i - 2) * 0.021, -0.416, 0.166 - abs(i - 1) * 0.006, 0.0115, 0.01), 0.007); return max(d, -0.43 - y); };
+  const tira = (x, y, z) => min(caps(abs(x), y, z, 0.05, -0.425, 0.03, 0.004, -0.366, 0.115, 0.0075), caps(x, y, z, 0, -0.366, 0.115, 0, -0.43, 0.128, 0.006));
+  const canela = (x, y, z) => min(barra(x, y, z), sola(x, y, z), pe(x, y, z), tira(x, y, z));
+  const corCan = (x, y, z) => { const q = pe(x, y, z); if (barra(x, y, z) < min(q, 0.003)) return mat(pijama(x, y, z), CAM.PANO, 0.9); return min(sola(x, y, z), tira(x, y, z)) < min(q, 0.002) ? mat(y < -0.436 ? [0.05, 0.05, 0.05] : [0.1, 0.16, 0.34], CAM.LISO, 0.6) : mat(mix(pele(x, y, z), [0.1, 0.07, 0.05], passo(-0.36, -0.44, y) * 0.7), CAM.PELE, 0.5); };
+  const LISTA = Array.from({ length: 11 }, (_, i) => { const a = (i / 11) * PI * 1.5 - PI * 1.25, l = 0.075 + 0.03 * ((i * 7) % 5) / 5, w = a + 0.22 * sin(i * 5); return [cos(a) * 0.052, -0.05 + sin(a) * 0.052, 0.012 * sin(i * 3), cos(w) * l, sin(w) * l - 0.03, 0.02 * sin(i * 4)]; });
+  const chaves = (x, y, z) => { let d = toro(x, y, z, 0, -0.05, 0, 0.052, 0.0042, 'z'); for (const [a, b, c, u, v, w] of LISTA) { const q = hypot(u, v, w); d = min(d, max(hypot(x - a - u * 0.24, y - b - v * 0.24) - 0.0165, abs(z - c - w * 0.24) - 0.0028), caps(x, y, z, a + u * 0.35, b + v * 0.35, c + w * 0.35, a + u, b + v, c + w, 0.0038), caps(x, y, z, a + u * 0.96, b + v * 0.96, c + w, a + u * 0.96 - (v / q) * 0.015, b + v * 0.96 + (u / q) * 0.015, c + w, 0.0034)); } return d; };
+  const A = ante(1), B = ante(-1);
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: tronco, c: corTr, de: [-0.36, 0.72, -0.27], ate: [0.36, 1.68, 0.33], passo: 0.0125 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 1.6, 0.0], f: cabeca, c: corCab, de: [-0.15, -0.11, -0.16], ate: [0.15, 0.34, 0.18], passo: 0.0048 },
+    { nome: 'mandibula', pai: 'cabeca', em: [0, 0, 0], f: mand, c: corCab, de: [-0.12, -0.04, -0.03], ate: [0.12, 0.13, 0.15], passo: 0.0044 },
+    { nome: 'bracoD', pai: 'tronco', em: [0.275, 1.465, -0.02], f: braco, c: (x, y, z) => mat(pele(x, y + 1.4, z), CAM.PELE, 0.45), de: [-0.1, -0.4, -0.1], ate: [0.1, 0.12, 0.1], passo: 0.0115 },
+    { nome: 'anteD', pai: 'bracoD', em: [0, -0.32, 0], ...A, de: [-0.15, A.fundo - 0.02, -0.08], ate: [0.15, 0.08, 0.23], passo: 0.0066 },
+    { nome: 'chaves', pai: 'anteD', em: [0, -0.44, 0.05], f: chaves, c: (x, y, z) => mat(mix([0.7, 0.54, 0.25], [0.45, 0.44, 0.43], 0.5 + ruido(x * 26, y * 26, z * 26) * 1.6), CAM.METAL, 0.22), de: [-0.18, -0.2, -0.05], ate: [0.18, 0.08, 0.05], passo: 0.0032 },
+    { nome: 'bracoE', pai: 'tronco', em: [-0.275, 1.465, -0.02], f: braco, c: (x, y, z) => mat(pele(x, y + 1.4, z), CAM.PELE, 0.45), de: [-0.1, -0.4, -0.1], ate: [0.1, 0.12, 0.1], passo: 0.0115 },
+    { nome: 'anteE', pai: 'bracoE', em: [0, -0.32, 0], ...B, de: [-0.15, B.fundo - 0.02, -0.08], ate: [0.15, 0.08, 0.23], passo: 0.0066 },
+    { nome: 'coxaD', pai: 'tronco', em: [0.105, 0.89, 0], f: coxa, c: (x, y, z) => mat(pijama(x, y, z), CAM.PANO, 0.9), de: [-0.15, -0.56, -0.15], ate: [0.15, 0.16, 0.15], passo: 0.014 },
+    { nome: 'canelaD', pai: 'coxaD', em: [0, -0.44, 0.01], f: canela, c: corCan, de: [-0.13, -0.47, -0.13], ate: [0.13, 0.11, 0.21], passo: 0.0085 },
+    { nome: 'coxaE', pai: 'tronco', em: [-0.105, 0.89, 0], f: coxa, c: (x, y, z) => mat(pijama(x, y, z), CAM.PANO, 0.9), de: [-0.15, -0.56, -0.15], ate: [0.15, 0.16, 0.15], passo: 0.014 },
+    { nome: 'canelaE', pai: 'coxaE', em: [0, -0.44, 0.01], f: canela, c: corCan, de: [-0.13, -0.47, -0.13], ate: [0.13, 0.11, 0.21], passo: 0.0085 },
+  ];
+}
+
+export const PERSONAGENS = { lurker, entregador, moderadora, lag, sindico, zetti, mari, vovo };
 
 // ─────────────────────────── Enfeites esculpidos ───────────────────────────
 export const ENFEITES = {

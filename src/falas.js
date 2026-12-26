@@ -62,10 +62,11 @@ const NO_QUARTO = {
   entregador: ['A PORTA ZETTI A PORTA', 'ta ouvindo isso???', 'FECHA FECHA FECHA', 'ele ta batendo na porta'],
 };
 const ALIVIO = ['mds que susto', 'KKKKKKKKKKKKK', 'clipa isso', 'CLIPAAAA', 'ele foi embora?', 'quase morri aqui', 'to tremendo', 'zetti é brabo', 'F coração'];
-const BAIXA = ['zetti tua luz ta piscando', 'olha a bateria', 'desliga a lanterna', 'vai cair a luz ai', 'sai do pc um pouco pra recarregar'];
+const BAIXA = ['zetti tua luz ta piscando', 'olha a bateria', 'desliga a lanterna', 'vai cair a luz ai', 'apaga tudo um pouco pra recarregar', 'aperta o R zetti'];
 
-export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (l === 3) { const x = R(), m = x < 0.4 ? comum() : x < 0.88 && real(); if (m) return m; } const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
-export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return ouReal({ lurker: 'quarto', lag: 'travou' }[id] || '-', 0.45, () => ({ l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' })); const x = ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
+export const foraDoAr = new Set(); // lives que caíram: o chat delas também some
+export function falaComum(live) { let l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (foraDoAr.has(l)) l = 3; if (l === 3) { const x = R(), m = x < 0.4 ? comum() : x < 0.88 && real(); if (m) return m; } const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
+export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return ouReal({ lurker: 'quarto', lag: 'travou' }[id] || '-', 0.45, () => ({ l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' })); const x = foraDoAr.has(local) ? null : ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
 const PED = {
   janela: ['ilumina a janela rapidao', 'joga a lanterna na janela aí', 'tem alguem na janela?? ilumina'], armario: ['mostra dentro do guarda-roupa', 'lanterna no guarda-roupa, confia', 'o guarda-roupa mexeu, ilumina ele'],
   olhos: ['desafio: 5 segundos de olho fechado', 'fecha o olho e conta ate 5'], porta: ['fecha a porta um pouco, ta me dando agonia', 'desafio: 4 segundos com a porta fechada'],
@@ -88,6 +89,19 @@ export const RESP = {
 };
 export const BILHETES = ['“Se a porta abrir sozinha, não é o vento.”', '“Aluguel barato porque o último inquilino sumiu numa live.”', '“Eles só entram se tiver gente assistindo.”', '“Apartamento 304 nunca pediu comida.”', '“A Moderadora já teve um canal. Baniram ela primeiro.”', '“O vovô do 101 morreu em 2009. Quem está ao vivo?”', '“3:33. Olha para o neon.”', '“Não leia o nome dele em voz alta.”'];
 export const falaPorta = () => ({ l: R() < 0.5 ? 2 : 3, q: alguem(), t: um(NO_QUARTO.entregador) });
+// Síndico na ronda, e bicho em cima de outro streamer
+const RONDA = ['que barulho de chave é esse', 'o sindico ta subindo??', 'APAGA TUDO ZETTI', 'desliga o pc', 'tem uma luz no corredor', 'apaga a luz apaga a luz', 'ele tem a chave de todo mundo'];
+export const falaRonda = () => ({ l: 3, q: alguem(), t: um(RONDA) });
+const PANICO = { 0: ['ALGUEM AVISA O VOVO', 'zetti manda mensagem pro vovo', 'vovô olha pra tras pelo amor', 'ele ta chegando perto do vovo', 'O VOVO NAO TA VENDO'], 1: ['ALGUEM AVISA A MARI', 'zetti manda mensagem pra mari', 'MARIII', 'ta chegando mais perto dela', 'ela nao percebeu'] };
+export const falaPanico = (id, live) => (R() < 0.5 && falaBicho(id, live)) || { l: live, q: alguem(), t: um(PANICO[live]) };
+const REAGE = {
+  0: { certo: ['eita, tinha gente aqui mesmo. deus te abençoe, meu filho', 'foi embora. que susto, zetti', 'obrigado, meu filho. quase'], tempo: ['cuidado com o quê, meu filho?', 'hein? tem alguém aqui?'], errado: ['não entendi, meu filho', 'isso não adiantou, ele tá mais perto'], nada: ['tá tudo bem por aqui, zetti', 'oi zetti! quer um cachecol?'] },
+  1: { certo: ['MDS tinha alguém mesmo. te devo uma', 'zetti vc me salvou', 'foi embora... to tremendo'], tempo: ['cuidado com oq??', 'pera, tem alguém aqui??'], errado: ['q? isso não ajudou', 'zetti ele chegou mais perto'], nada: ['oi zetti! ta tudo bem aqui', 'kkkk para de me assustar'] },
+};
+export const falaStreamer = (live, deu) => ({ l: live, q: { n: CANAIS[live].nome, c: CANAIS[live].cor, s: true }, t: um(REAGE[live][deu]) });
+export const voceEm = (live, t) => ({ ...voce(t), l: live });
+export const falaLevou = (live) => ({ l: 3, q: alguem(), t: um(live ? ['CADE A MARI', 'a live da mari caiu', 'ela gritou e caiu', 'zetti vc viu aquilo??', 'agora eles vem pra ca'] : ['CADE O VOVO', 'a live do vovo caiu', 'ele gritou e caiu', 'zetti vc viu aquilo??', 'agora eles vem pra ca']) });
+export const falaCorredor = () => ({ l: 2, q: alguem(), t: um(['quem acendeu a luz', 'a luz acendeu sozinha', 'boa zetti', 'tinha uma coisa ali']) });
 export const falaAlivio = () => ouReal('susto', 0.7, () => ({ l: 3, q: alguem(), t: um(ALIVIO) }));
 export const falaBaixa = () => ouReal('luz', 0.6, () => ({ l: 3, q: alguem(), t: um(BAIXA) }));
 
@@ -98,6 +112,7 @@ const DON_BICHO = {
   entregador: { n: ['Entregador_304', 'SEU PEDIDO', 'motoca_sem_rosto'], v: 6.66, t: ['tô chegando', 'já estou no seu andar', 'seu pedido saiu para entrega', 'deixa a porta aberta', 'tem alguém em casa?'] },
   lurker: { n: ['lurker0', 'so_assistindo', '_____'], v: 0.01, t: ['eu vejo você daqui', 'apaga a luz', 'eu assisto você todo dia', 'não liga a lanterna'] },
   moderadora: { n: ['MODERADORA', 'mod_da_casa'], v: 13.13, t: ['olha pra mim', 'você quebrou as regras', 'abre os olhos', 'vim te visitar'] },
+  sindico: { n: ['SINDICO_VISTA_NEGRA', 'adm_do_predio'], v: 150, t: ['multa por luz acesa', 'apaga essa luz', 'passo aí daqui a pouco', 'eu tenho a chave do seu apartamento'] },
   lag: { n: ['l̷a̷g̷', 'USUARIO_INVALIDO', 'NaN'], v: 404, t: ['você vai se me me me mexer', 'não pisca', 'recon necta ndo', 'estou no seu quarto quarto quarto'] },
 };
 export const N_DONATES = DON.length;

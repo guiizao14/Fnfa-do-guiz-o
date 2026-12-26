@@ -25,6 +25,12 @@ const POSE = {
     ataque(P, k, t) { P.tronco.position.y = 0.05; rx(P.tronco, 0.22, 0, S(t * 41) * 0.03); rx(P.cabeca, -0.12, S(t * 47) * 0.07, S(t * 35) * 0.12); rx(P.bracoD, -2.7 + k * 1.5, 0, 0.35); rx(P.anteD, -0.7 + k * 0.5); rx(P.martelo, 1.2); rx(P.bracoE, -1.5, 0, -0.4); rx(P.anteE, -0.5); },
     altura: 2.07, frente: 0.13,
   },
+  sindico: {
+    parado(P, t, giro = S(t * 0.8) * 0.4) { const r = S(t * 1.6); P.tronco.position.y = 0; rx(P.tronco, 0.09 + r * 0.012, 0, S(t * 0.45) * 0.02); rx(P.cabeca, 0.02 + S(t * 0.7) * 0.05, giro, S(t * 0.5) * 0.06); rx(P.mandibula, 0.05 + Math.max(0, r) * 0.05); rx(P.bracoD, -0.5, 0, 0.14); rx(P.anteD, -1.1 + S(t * 2.3) * 0.03); rx(P.chaves, 1.55 + S(t * 5.1) * 0.12, S(t * 3.7) * 0.2); rx(P.bracoE, 0.08, 0, -0.2); rx(P.anteE, -0.32); for (const q of 'DE') { rx(P['coxa' + q], -0.09, 0, q === 'D' ? 0.07 : -0.07); rx(P['canela' + q], 0.05); } },
+    anda(P, f, giro = 0) { const s = S(f), c = C(f); POSE.sindico.parado(P, f * 0.4, giro); P.tronco.position.y = -Math.abs(s) * 0.02; rx(P.tronco, 0.14, s * 0.06, s * 0.07); rx(P.coxaD, -s * 0.28 - 0.12, 0, 0.07); rx(P.canelaD, Math.max(0, c) * 0.42 + 0.1); rx(P.coxaE, s * 0.28 - 0.12, 0, -0.07); rx(P.canelaE, Math.max(0, -c) * 0.42 + 0.1); rx(P.chaves, 1.5 + s * 0.3, c * 0.4); rx(P.bracoE, -s * 0.24, 0, -0.2); },
+    ataque(P, k, t) { rx(P.tronco, 0.26, 0, S(t * 45) * 0.03); rx(P.cabeca, -0.2 + S(t * 51) * 0.05, S(t * 39) * 0.08, S(t * 35) * 0.14); rx(P.mandibula, 0.3 + k * 0.5); rx(P.bracoD, -1.6 - k * 0.2, 0, 0.42); rx(P.anteD, -0.55 + k * 0.3); rx(P.chaves, 1.9 + S(t * 33) * 0.4, S(t * 29) * 0.5); rx(P.bracoE, -1.5 - k * 0.2, 0, -0.42); rx(P.anteE, -0.5 + k * 0.3); },
+    altura: 1.78, frente: 0.15,
+  },
   lag: {
     parado(P, t, v = 0) { const q = Math.floor(t * 1.4 + v * 5), h = (n) => { const x = S((q + n) * 91.7) * 4375.5; return x - Math.floor(x) - 0.5; }; rx(P.tronco, h(1) * 0.12, h(2) * 0.3, h(3) * 0.12); rx(P.cabeca, h(4) * 0.4, h(5) * 0.7, h(6) * 1.1); rx(P.bracoD, h(7) * 0.7, 0, 0.12 + Math.max(0, h(8)) * 2.6); rx(P.anteD, -Math.max(0, h(9)) * 1.9); rx(P.bracoE, h(10) * 0.7, 0, -0.12 - Math.max(0, h(11)) * 2.6); rx(P.anteE, -Math.max(0, h(12)) * 1.9); rx(P.coxaD, h(13) * 0.2, 0, 0.03); rx(P.coxaE, h(14) * 0.2, 0, -0.03); rx(P.canelaD, Math.max(0, h(15)) * 0.4); rx(P.canelaE, Math.max(0, h(16)) * 0.4); },
     ataque(P, k, t) { const q = Math.floor(t * 18), h = (n) => { const x = S((q + n) * 91.7) * 4375.5; return x - Math.floor(x) - 0.5; }; rx(P.tronco, 0.1, h(1) * 0.4, h(2) * 0.3); rx(P.cabeca, h(3) * 0.3, h(4) * 0.3, h(5) * 0.9); rx(P.bracoD, -1.5 + h(6), 0, 0.5 + h(7)); rx(P.anteD, h(8)); rx(P.bracoE, -1.5 + h(9), 0, -0.5 + h(10)); rx(P.anteE, h(11)); },
@@ -33,14 +39,14 @@ const POSE = {
 };
 
 export class Elenco {
-  constructor(motor) { this.m = motor; this.rosto = motor.cam.position.clone(); this.chao = { entregador: motor.mancha(0.5), lurker: motor.mancha(0.42), moderadora: motor.mancha(0.68), lag: motor.mancha(0.42) }; this.t = 0; this.ataque = null; this.some = { vovo: 0, mari: 0 }; this.fase = 0; }
+  constructor(motor) { this.m = motor; this.rosto = motor.cam.position.clone(); this.chao = { entregador: motor.mancha(0.5), lurker: motor.mancha(0.42), moderadora: motor.mancha(0.68), lag: motor.mancha(0.42), sindico: motor.mancha(0.52) }; this.t = 0; this.ataque = null; this.some = { vovo: 0, mari: 0 }; this.fase = 0; this.vai = 0; this.luzS = null; this.reacao = null; this._a = this.rosto.clone(); this._b = this.rosto.clone(); }
   p(id) { return this.m.pessoas[id]; }
   _em(id, x, y, z, ry, sala) { const p = this.p(id), r = p.raiz; r.visible = true; r.position.set(x, y, z); r.rotation.set(0, ry, 0); const c = this.chao[id]; c.visible = y < 0.9 && !this.ataque; c.position.set(x, 0.012, z); if (p.sala !== sala) { p.sala = sala; this.m.mudarSala(p.mat, sala); } }
 
   // quadro a quadro, a partir do estado da partida
   atualizar(dt, g, yaw, camPos) {
     this.t += dt; for (const k in this.chao) this.chao[k].visible = false; const t = this.t, m = this.m;
-    this._streamers(yaw);
+    this.some.vovo = g?.levados.includes(0) ? 1 : 0; this.some.mari = g?.levados.includes(1) ? 1 : 0; this._streamers(yaw, dt);
     if (this.ataque) return this._atacar(dt, camPos);
     for (const id of Object.keys(POSE)) {
       const p = this.p(id), b = g?.bichos[id], u = p.mat.uniforms; p.raiz.visible = false; u.uSome.value = 0; u.uGl.value = id === 'lag' ? 0.32 : 0; u.uOlho.value = 1; u.uBrilho.value = 1;
@@ -48,7 +54,7 @@ export class Elenco {
       if (id === 'entregador' && b.fase !== 'longe') { this._corredor(p, b, dt, g); continue; }
       if (b.local === LOCAL.FORA) continue;
       if (b.local < LOCAL.QUARTO) {
-        const q = POSES[id][b.local][b.lugar || 0], sala = SALA_DA_LIVE[b.local], y = id === 'lurker' ? 0.84 : 0; this._em(id, q[0], y, q[1], q[2], sala); POSE[id].parado(p.P, t, b.local);
+        const q = POSES[id][b.local][b.lugar || 0], sala = SALA_DA_LIVE[b.local], y = id === 'lurker' ? 0.84 : 0; if (g.perigo?.id === id) { this._cerca(id, g.perigo, q, y, sala); continue; } this._em(id, q[0], y, q[1], q[2], sala); POSE[id].parado(p.P, t, b.local);
         if (id === 'lurker' && b.local === 2) { p.raiz.position.y = 0.84; }
         continue;
       }
@@ -56,18 +62,38 @@ export class Elenco {
       else if (id === 'moderadora') this._moderadora(p, b, yaw, t);
       else if (id === 'lag') this._lag(p, b, t);
     }
-    this._vulto(dt, g);
+    this._sindico(dt, g); this._vulto(dt, g);
   }
+
+  // Bicho chegando nas costas do outro streamer: quanto mais perto, menos tempo falta
+  _cerca(id, d, q, y, sala) {
+    let k = clamp(d.t / d.dur); if (id === 'lag') k = Math.floor(k * 5) / 5; k = suave(k) * 0.9 + k * 0.1; const X = d.live ? 80 : 40, lado = q[0] < X ? -1 : 1, x = lerp(q[0], X + lado * 0.36, k), z = lerp(q[1], 0.62, k);
+    this._em(id, x, lerp(y, id === 'lurker' ? 1.0 : id === 'moderadora' ? -0.42 : -0.1, k), z, Math.atan2(X - x, -z - 0.5), sala); const p = this.p(id); POSE[id].parado(p.P, this.t * (1 + k)); p.mat.uniforms.uOlho.value = 1 + k * 0.6;
+    if (k > 0.45 && id !== 'lag') { const a = suave((k - 0.45) / 0.5); p.P.bracoD.rotation.x -= a * 0.9; p.P.bracoE.rotation.x -= a * 0.9; }
+  }
+
+  // O Síndico: vem pelo corredor, para na porta e varre o quarto com as lanternas que tem no lugar dos olhos
+  _sindico(dt, g) {
+    const r = g?.energia ? g.ronda : null, p = this.p('sindico'), t = this.t; if (r) this.vai = 2.8; else if (!g?.energia || (this.vai -= dt) <= 0) { this.vai = 0; this.luzS = null; return; }
+    let x, z, ry, giro, w;
+    if (r?.fase === 'vem') { const k = clamp(r.t / r.dur); x = lerp(-6.4, 1.14, k); z = lerp(4.14, 3.9, suave((k - 0.9) * 10)); ry = lerp(PI / 2, PI, suave((k - 0.88) * 8)); giro = S(t * 1.9) * 0.4 + (k > 0.55 ? 0.35 : 0); w = 3.4; this._em('sindico', x, 0, z, ry, 'corredor'); POSE.sindico.anda(p.P, k * PI * 12, giro); }
+    else if (r) { const k = suave(r.t / 0.7), v = clamp(r.visto * 2.2); x = 1.14; z = lerp(3.9, 3.34, k); ry = PI; const alvo = Math.atan2(-x, -z) - PI, mira = Math.atan2(S(alvo), C(alvo)); giro = lerp(S(r.t * 1.7) * 0.72, mira, v); w = 5.2 + v * 2; this._em('sindico', x, 0, z, ry, 'quarto'); POSE.sindico.parado(p.P, t, giro); p.P.cabeca.rotation.x = 0.1 + S(r.t * 1.1) * 0.13 * (1 - v); }
+    else { const k = 1 - this.vai / 2.8; x = lerp(1.14, -2.8, suave(k * 1.1)); z = lerp(3.5, 4.14, suave(k * 5)); ry = lerp(PI, PI * 1.5, suave(k * 5)); giro = S(t * 1.6) * 0.2; w = 3 * (1 - k); this._em('sindico', x, 0, z, ry, 'corredor'); POSE.sindico.anda(p.P, k * PI * 7, giro); }
+    const u = p.mat.uniforms; u.uSome.value = 0; u.uGl.value = 0; u.uOlho.value = 2.4 + S(t * 23) * S(t * 7) * 0.3; u.uBrilho.value = 1;
+    p.P.cabeca.updateWorldMatrix(true, false); const a = this._a.set(0, 0.172, 0.2).applyMatrix4(p.P.cabeca.matrixWorld), b = this._b.set(0, 0.172, 1.2).applyMatrix4(p.P.cabeca.matrixWorld).sub(a).normalize(); this.luzS = { o: [a.x, a.y, a.z], d: [b.x, b.y, b.z], w: w * (S(t * 31) * S(t * 9.7) > 0.8 ? 0.55 : 1) };
+  }
+  reage(live, aviso) { this.reacao = { live, aviso, t: 0 }; } // o que o Vovô e a Mari fazem quando leem a mensagem
 
   // Aparição de susto: some sozinha e não faz parte da partida
   vulto(id, x, y, z, ry, dur, sala) { this.vt = { id, x, y, z, ry, T: dur, sala }; }
   _vulto(dt, g) { const v = this.vt; if (!v) return; const q = g?.bichos[v.id]; if (!g || !g.energia || q.local >= LOCAL.QUARTO || (v.id === 'entregador' && q.fase !== 'longe')) { this.vt = null; return; } if ((v.T -= dt) <= 0) { this.vt = null; return; } const p = this.p(v.id); this._em(v.id, v.x, v.y, v.z, v.ry, v.sala); if (v.sala === 'quarto') POSE[v.id].ataque(p.P, 1, this.t); else POSE[v.id].parado(p.P, this.t); p.mat.uniforms.uSome.value = 0; }
 
-  _streamers(yaw) {
+  _streamers(yaw, dt = 0) {
     const t = this.t, { zetti, mari, vovo } = this.m.pessoas;
     zetti.raiz.rotation.y = PI - yaw; this.m.cadeira.rotation.y = -yaw; rx(zetti.P.cabeca, 0.05 + S(t * 0.8) * 0.02, S(t * 0.37) * 0.06, S(t * 0.5) * 0.03); rx(zetti.P.tronco, S(t * 1.5) * 0.007);
     rx(mari.P.cabeca, 0.02 + S(t * 1.9) * 0.05, S(t * 0.7) * 0.2 + S(t * 2.3) * 0.05, S(t * 1.1) * 0.1); rx(mari.P.tronco, 0.02 + S(t * 1.3) * 0.02, S(t * 0.6) * 0.06);
     rx(vovo.P.cabeca, 0.13 + S(t * 0.5) * 0.09, S(t * 0.27) * 0.16, S(t * 0.33) * 0.05); rx(vovo.P.tronco, 0.04 + S(t * 1.1) * 0.012);
+    const q = this.reacao; if (q && (q.t += dt) > 2.8) this.reacao = null; else if (q && q.t > 0.35) { const P = (q.live ? mari : vovo).P, k = suave((q.t - 0.35) * 5) * suave((2.8 - q.t) * 3); if (q.aviso === 'olho') rx(P.cabeca, 0.5 * k, 0, 0); else if (q.aviso === 'parado') rx(P.cabeca, 0.05, 0, 0); else if (q.aviso === 'cuidado') rx(P.cabeca, 0, S(q.t * 6) * 0.7 * k, 0); else rx(P.cabeca, 0, (q.aviso === 'porta' ? -1 : 1) * 1.15 * k, 0.1 * k); }
     mari.raiz.visible = !this.some.mari; vovo.raiz.visible = !this.some.vovo;
   }
 
@@ -101,14 +127,14 @@ export class Elenco {
   // Susto: o bicho pula na cara do jogador, na direção para onde a câmera foi virada
   atacar(id, yaw) { this.ataque = { id, yaw, t: 0 }; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
   _atacar(dt, cam) { // põe o ROSTO na frente da câmera, seja qual for a pose do corpo
-    const a = this.ataque; a.t += dt; const p = this.p(a.id), c = POSE[a.id], k = 1 - Math.pow(1 - clamp(a.t / 0.3), 3), t = this.t, dir = [S(a.yaw), -C(a.yaw)], d = lerp(1.7, { entregador: 0.52, lurker: 0.44, moderadora: 0.5, lag: 0.42 }[a.id], k);
-    this._em(a.id, 0, 0, 0, -a.yaw, 'quarto'); c.ataque(p.P, clamp(a.t / 0.55), t); p.P.cabeca.updateWorldMatrix(true, false); const r = this.rosto.set(0, { entregador: 0.13, lurker: 0.165, moderadora: 0.14, lag: 0.12 }[a.id], c.frente).applyMatrix4(p.P.cabeca.matrixWorld);
+    const a = this.ataque; a.t += dt; const p = this.p(a.id), c = POSE[a.id], k = 1 - Math.pow(1 - clamp(a.t / 0.3), 3), t = this.t, dir = [S(a.yaw), -C(a.yaw)], d = lerp(1.7, { entregador: 0.52, lurker: 0.44, moderadora: 0.5, lag: 0.42, sindico: 0.5 }[a.id], k);
+    this._em(a.id, 0, 0, 0, -a.yaw, 'quarto'); c.ataque(p.P, clamp(a.t / 0.55), t); p.P.cabeca.updateWorldMatrix(true, false); const r = this.rosto.set(0, { entregador: 0.13, lurker: 0.165, moderadora: 0.14, lag: 0.12, sindico: 0.14 }[a.id], c.frente).applyMatrix4(p.P.cabeca.matrixWorld);
     p.raiz.position.set(cam.x + dir[0] * d - r.x + S(t * 83) * 0.012, cam.y - 0.01 - r.y + S(t * 67) * 0.012, cam.z + dir[1] * d - r.z); this.chao[a.id].visible = false;
     const u = p.mat.uniforms; u.uSome.value = 0; u.uGl.value = a.id === 'lag' ? 0.28 : 0; u.uOlho.value = 1.7; u.uBrilho.value = 1.3;
   }
   // Apagão: ele fica parado na porta, o rosto acendendo e apagando no ritmo da caixinha
   naPorta(t) { const k = S(t * 2.1) * S(t * 5.3) > -0.25 ? 1 : 0.05; this._em('entregador', 1.12, 0, 3.12, PI + 0.32, 'quarto'); const p = this.p('entregador'); POSE.entregador.parado(p.P, t); p.mat.uniforms.uOlho.value = 2.6 * k; p.mat.uniforms.uBrilho.value = 1.8; p.mat.uniforms.uSome.value = 0; }
-  parar() { this.vt = null; this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
+  parar() { this.vai = 0; this.luzS = null; this.reacao = null; this.vt = null; this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
   exibir(id, x, y, z, ry, sala = 'quarto', t = this.t) { this._em(id, x, y, z, ry, sala); POSE[id].parado(this.p(id).P, t); }
 }
 export { POSE };

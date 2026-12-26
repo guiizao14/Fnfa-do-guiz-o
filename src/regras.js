@@ -44,20 +44,31 @@ export const BICHOS = {
     dica: 'Se tudo começar a travar, solta o mouse e o teclado. Nem um pixel. Espera destravar.',
     morte: 'CONEXÃO PERDIDA',
   },
+  sindico: {
+    nome: 'O SÍNDICO',
+    regra: 'Apague TUDO antes de ele olhar.',
+    dica: 'Molho de chaves e chinelo arrastando no corredor? Aperta R e fica no escuro, sem lanterna, até a luz dele ir embora.',
+    morte: 'MULTA POR LUZ ACESA',
+  },
 };
+
+// Bicho atacando o Vovô ou a Mari: a mensagem certa salva, "cuidado" só ganha tempo.
+export const AVISOS = { cuidado: 'CUIDADO', luz: 'LUZ ATRÁS', olho: 'FECHA O OLHO', parado: 'NÃO SE MEXE', porta: 'TRANCA A PORTA' };
+export const SALVA = { entregador: 'porta', lurker: 'luz', moderadora: 'olho', lag: 'parado' };
 
 // Nível de cada bicho por noite (0 a 20) e quanto ele sobe por hora.
 export const NOITES = [
-  { nome: 'NOITE 1', sub: 'só mais uma live', meta: 18, n: { entregador: 6, lurker: 6, moderadora: 1, lag: 0 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 1.4, lag: 0 } },
-  { nome: 'NOITE 2', sub: 'que calor é esse', meta: 20, n: { entregador: 9, lurker: 9, moderadora: 6, lag: 5 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.6, lag: 0.8 } },
-  { nome: 'NOITE 3', sub: 'tem alguém no corredor', meta: 22, n: { entregador: 11, lurker: 11, moderadora: 10, lag: 9 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', meta: 24, n: { entregador: 14, lurker: 14, moderadora: 13, lag: 12 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 5', sub: 'a última live', meta: 25, n: { entregador: 17, lurker: 16, moderadora: 16, lag: 15 }, sobe: { entregador: 0.5, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 6', sub: 'pesadelo', meta: 26, n: { entregador: 20, lurker: 20, moderadora: 19, lag: 19 }, sobe: { entregador: 0, lurker: 0, moderadora: 0.2, lag: 0.2 } },
+  { nome: 'NOITE 1', sub: 'só mais uma live', meta: 18, n: { entregador: 5, lurker: 5, moderadora: 1, lag: 0, sindico: 1 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 1.2, lag: 0, sindico: 0.3 } },
+  { nome: 'NOITE 2', sub: 'que calor é esse', meta: 20, n: { entregador: 9, lurker: 9, moderadora: 6, lag: 5, sindico: 7 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.6, lag: 0.8, sindico: 0.5 } },
+  { nome: 'NOITE 3', sub: 'tem alguém no corredor', meta: 22, n: { entregador: 11, lurker: 11, moderadora: 10, lag: 9, sindico: 10 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6, sindico: 0.5 } },
+  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', meta: 24, n: { entregador: 14, lurker: 14, moderadora: 13, lag: 12, sindico: 13 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6, sindico: 0.5 } },
+  { nome: 'NOITE 5', sub: 'a última live', meta: 25, n: { entregador: 17, lurker: 16, moderadora: 16, lag: 15, sindico: 16 }, sobe: { entregador: 0.5, lurker: 0.6, moderadora: 0.6, lag: 0.6, sindico: 0.5 } },
+  { nome: 'NOITE 6', sub: 'pesadelo', meta: 26, n: { entregador: 20, lurker: 20, moderadora: 19, lag: 19, sindico: 20 }, sobe: { entregador: 0, lurker: 0, moderadora: 0.2, lag: 0.2, sindico: 0 } },
 ];
 
 // Consumo da bateria do PC, em % por segundo.
-export const GASTO = { base: 0.09, pc: 0.24, liveAberta: 0.12, lanterna: 1.0, porta: 0.7, recarga: 0.34 };
+export const GASTO = { base: 0.26, pc: 0.4, liveAberta: 0.18, lanterna: 1.1, porta: 0.9, escuro: 1.7 }; // escuro = recarga com tudo apagado: é o único jeito de ganhar bateria de volta
+export const PERDA = 4; // subs que vão embora quando um streamer é levado
 
 // Pontos do quarto usados nos pedidos do chat
 export const JANELA_POS = [-2.3, 1.5, 0.3];

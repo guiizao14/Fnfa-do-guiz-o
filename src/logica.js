@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -11,9 +11,10 @@ const CAMINHO = {
   lag: [LOCAL.VOVO, LOCAL.MARI, LOCAL.CORREDOR],
 };
 export const IDS = Object.keys(CAMINHO);
+export const TODOS = [...IDS, 'sindico']; // o Síndico não anda pelas lives: faz a ronda no corredor
 
 export function entradaVazia() {
-  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false };
+  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false, apagar: false, aviso: null };
 }
 
 export class Partida {
@@ -25,6 +26,7 @@ export class Partida {
     this.emitir = emitir;
     this.t = 0;
     this.hora = 0;
+    this.levados = []; // lives de quem não foi salvo
     this.bateria = 100;
     this.avisouBaixa = false;
     this.energia = true;
@@ -49,6 +51,14 @@ export class Partida {
     this.fora = 0;
     this.avisouPublico = false;
     this.olhosT = 0;
+    this.escuro = false; // tudo apagado: recarrega rápido, some do Síndico, mas perde viewers e chama o Lurker
+    this.ronda = null; // o Síndico no corredor: { fase: 'vem' | 'olha', t, dur, visto }
+    this.proxRonda = lerp(70, 38, this.nivel('sindico') / 20) + rng() * 16;
+    this.perigo = null; // streamer sendo atacado: { id, live, t, dur, avisou }
+    this.proxPerigo = lerp(26, 16, this.dureza / 5) + rng() * 8;
+    this.salvos = 0;
+    this.mudez = 0; // intervalo entre uma mensagem pronta e outra
+    this.luzCorr = 0; // quando a luz do corredor pode ser acesa de novo
     this.proxBug = 26 + rng() * 20;
     this.proxDonate = 16 + rng() * 14;
     this.bichos = {};
@@ -59,21 +69,24 @@ export class Partida {
 
   nivel(id) {
     const b = this.cfg.n[id] || 0, s = (this.cfg.sobe && this.cfg.sobe[id]) || 0;
-    return b <= 0 && s <= 0 ? 0 : Math.min(20, b + s * this.hora + (this.extra ? 4 : 0));
+    return b <= 0 && s <= 0 ? 0 : Math.min(20, b + s * this.hora + (this.extra ? 4 : 0) + this.levados.length * 1.5); // cada streamer perdido deixa todos mais fortes
   }
 
   _tempo(id) {
     const n = this.nivel(id) / 20;
-    return lerp(20, 5.4, n) * (0.78 + this.rng() * 0.44);
+    return lerp(20, 4.3, n) * (0.78 + this.rng() * 0.44);
   }
 
   get exclusivo() { // quem está exigindo a atenção total do jogador
+    if (this.ronda) return 'sindico';
     const { lag, moderadora } = this.bichos;
     return lag.local === LOCAL.QUARTO ? 'lag' : moderadora.local === LOCAL.QUARTO ? 'moderadora' : null;
   }
 
+  get livre() { return !this.exclusivo && this.bichos.lurker.local !== LOCAL.QUARTO && this.bichos.entregador.fase === 'longe'; } // ninguém exigindo nada agora
+
   podeEntrar(id) {
-    if (this.respiro > 0 || this.exclusivo) return false;
+    if (this.respiro > 0 || this.exclusivo || (this.proxRonda <= 0 && this.nivel('sindico') > 0)) return false; // a ronda atrasada tem a vez
     const ent = this.bichos.entregador.fase, lur = this.bichos.lurker.local === LOCAL.QUARTO;
     const entAtivo = ent === 'andando' || ent === 'batendo';
     if (id === 'lag' || id === 'moderadora') return !entAtivo && !lur;
@@ -92,18 +105,23 @@ export class Partida {
       this.hora = h;
       this.emitir('hora', { hora: h });
     }
+    if (e.apagar && this.energia) { this.escuro = !this.escuro; this.emitir('luz', { escuro: this.escuro }); }
+    if (this.escuro && e.modo === 'pc') e = { ...e, modo: 'quarto', live: -1 }; // PC desligado
     if (this.energia) this._bateria(dt, e); else { this._escuro(dt, e); return; }
     if (!this.energia) return;
 
     // porta
     this.portaT += dt; this.firme -= dt;
-    if (e.porta && this.bichos.entregador.forcando > 0) { this.bichos.entregador.forcando = 0; this.firme = 1.2; this.emitir('segurou', {}); } else if (e.porta && this.firme <= 0) { // logo depois de segurar, apertar E de novo não abre
+    if (e.porta && this.bichos.entregador.forcando > 0) { this.bichos.entregador.forcando = 0; this.firme = 1.2; this.emitir('segurou', {}); } else if (e.porta && this.firme <= 0 && this.ronda?.fase !== 'olha') { // logo depois de segurar, apertar E de novo não abre
       this.portaFechada = !this.portaFechada; this.portaT = 0;
       this.emitir('porta', { fechada: this.portaFechada });
     }
     this.olhosT = e.olhos ? this.olhosT + dt : 0;
     if (this.respiro > 0) this.respiro -= dt;
 
+    this._ronda(dt, e);
+    if (this.fim) return;
+    this._resgate(dt, e);
     this._andar(dt, e);
     this._entregador(dt, e);
     if (this.fim) return;
@@ -138,7 +156,7 @@ export class Partida {
     } else if (!this.pedido && livre && (this.proxPedido -= dt) <= 0) {
       this.proxPedido = lerp(15, 9, k) + this.rng() * 7;
       const v = Object.keys(PEDIDOS).filter((id) => id !== this.ultPedido && !(id === 'gaveta' && this.t < this.gavetaEm)), id = v[Math.floor(this.rng() * v.length)];
-      this.ultPedido = id; this.pedido = { id, t: 0, feito: 0, dur: lerp(24, 15, k) + PEDIDOS[id], seg: PEDIDOS[id], live: Math.floor(this.rng() * 3), abriu: false };
+      this.ultPedido = id; this.pedido = { id, t: 0, feito: 0, dur: lerp(24, 15, k) + PEDIDOS[id], seg: PEDIDOS[id], live: this._noAr(), abriu: false };
       this.emitir('pedido', { id, live: this.pedido.live, dur: this.pedido.dur });
     }
     if (this.maldita && e.banir && e.modo === 'pc') { const { id } = this.maldita; this.maldita = null; this.emitir('baniu', { id }); this._ganha(1, 'ban'); } // o botão responde sempre; só o relógio dela para com bicho no quarto
@@ -167,6 +185,56 @@ export class Partida {
     this.proxPorta = lerp(55, 26, this.dureza / 5) * (0.7 + this.rng() * 0.6); this.portaFechada = !this.portaFechada; this.emitir('portaSozinha', { fechada: this.portaFechada });
   }
 
+  _noAr() { const v = [0, 1, 2].filter((i) => !this.levados.includes(i)); return v[Math.floor(this.rng() * v.length)]; }
+
+  // O Síndico passa procurando luz acesa. Tem a chave de todas as portas: só o escuro resolve.
+  _ronda(dt, e) {
+    const k = this.nivel('sindico') / 20, r = this.ronda;
+    if (!r) {
+      if (k <= 0 || (this.proxRonda -= dt) > 0 || !this.livre || this.respiro > 0) return;
+      this.ronda = { fase: 'vem', t: 0, dur: lerp(8, 4.8, k), visto: 0 }; this.emitir('rondaVem', { dur: this.ronda.dur });
+      return;
+    }
+    r.t += dt;
+    if (r.fase === 'vem') {
+      if (r.t < r.dur) return;
+      const abriu = this.portaFechada; this.portaFechada = false; if (abriu) this.portaT = 0;
+      Object.assign(r, { fase: 'olha', t: 0, dur: lerp(4.4, 6.4, k) }); this.emitir('rondaOlha', { dur: r.dur, abriu });
+      return;
+    }
+    r.visto = Math.max(0, r.visto + (this.escuro && !e.lanterna ? -dt * 0.15 : dt / 0.75));
+    if (r.visto >= 1) this._morrer('sindico'); else if (r.t >= r.dur) this._fimRonda('escuro');
+  }
+  _fimRonda(motivo) { this.ronda = null; this.proxRonda = lerp(82, 38, this.nivel('sindico') / 20) * (0.8 + this.rng() * 0.4); this.respiro = Math.max(this.respiro, 1.6); this.emitir('saiu', { id: 'sindico', motivo }); }
+
+  // Um bicho para numa live e vai para cima do streamer. A mensagem certa, na live certa, salva.
+  _ataca(b) { this.perigo = { id: b.id, live: b.local, t: 0, dur: lerp(21, 12, this.nivel(b.id) / 20), avisou: false }; b.caca = true; this.emitir('perigo', { id: b.id, live: b.local, dur: this.perigo.dur }); }
+  _descansa() { this.perigo = null; this.proxPerigo = lerp(30, 15, this.dureza / 5) + this.rng() * 10; }
+  _resgate(dt, e) {
+    this.mudez -= dt; this.luzCorr -= dt; const q = this.perigo;
+    if (e.aviso && e.modo === 'pc' && e.live >= 0 && e.live < 3 && this.mudez <= 0 && !this.levados.includes(e.live)) {
+      this.mudez = 1.5; const { live, aviso } = e;
+      if (live === LOCAL.CORREDOR) this._luzCorredor();
+      else if (!q || q.live !== live) { this.publico = Math.max(0.12, this.publico - 0.03); this.emitir('aviso', { live, aviso, deu: 'nada' }); }
+      else if (aviso === SALVA[q.id]) {
+        const b = this.bichos[q.id]; b.caca = false; this._descansa(); this.salvos++; this._sair(b, 'resgate', true); this.publico = Math.min(1, this.publico + 0.25);
+        this.emitir('aviso', { live, aviso, deu: 'certo' }); this.emitir('salvo', { id: b.id, live }); this._ganha(2, 'resgate');
+        return;
+      } else if (aviso === 'cuidado') { if (!q.avisou) { q.avisou = true; q.t = Math.max(0, q.t - 4.5); } this.emitir('aviso', { live, aviso, deu: 'tempo' }); }
+      else { q.t += 3; this.emitir('aviso', { live, aviso, deu: 'errado' }); }
+    }
+    if (!this.livre) return; // os dois relógios esperam quando o Zetti está ocupado em não morrer
+    if (!q) { this.proxPerigo -= dt; return; }
+    q.t += dt; if (q.t < q.dur) return;
+    const b = this.bichos[q.id]; b.caca = false; b.prox = 2 + this.rng() * 2; this.levados.push(q.live); if (this.pedido?.id === 'live' && this.pedido.live === q.live) this.pedido = null; this._descansa(); this.publico = Math.max(0.12, this.publico - 0.15); const menos = Math.min(this.subs, PERDA); this.subs -= menos; this.emitir('levou', { id: b.id, live: q.live, menos });
+  }
+  _luzCorredor() { // na câmera do corredor não tem ninguém para salvar, mas o dono acende a luz de lá
+    if (this.luzCorr > 0) { this.emitir('corredorLuz', { espera: Math.ceil(this.luzCorr) }); return; }
+    this.luzCorr = 28; const foi = [];
+    for (const id of IDS) { const b = this.bichos[id]; if (b.local !== LOCAL.CORREDOR || b.fase !== 'longe') continue; foi.push(id); if (id === 'lurker') this._sair(b, 'luz', true); else { b.pronto = false; b.prox = Math.max(0, b.prox) + 6; } }
+    this.emitir('corredorLuz', { foi });
+  }
+
   // Longe do PC a live esvazia. Não conta enquanto um bicho prende o jogador fora dele.
   _plateia(dt, e) {
     const b = this.bichos;
@@ -177,7 +245,8 @@ export class Partida {
     }
     if (this.exclusivo || b.lurker.fase === 'sala' || b.entregador.fase !== 'longe') return;
     this.fora += dt;
-    if (this.fora > 6) this.publico -= dt / lerp(PLATEIA[0], PLATEIA[1], this.dureza / 5);
+    if (this.escuro) this.fora = Math.max(this.fora, 6.01); // tela preta: o povo sai na hora
+    if (this.fora > 6) this.publico -= ((this.escuro ? 1.7 : 1) * dt) / lerp(PLATEIA[0], PLATEIA[1], this.dureza / 5);
     if (this.publico < 0.45 && !this.avisouPublico) { this.avisouPublico = true; this.emitir('publicoBaixo', {}); }
     if (this.publico <= 0) { this.publico = 0; this._morrer('lurker', 'vazia'); }
   }
@@ -188,7 +257,7 @@ export class Partida {
     if (pc) g += GASTO.pc + (e.live >= 0 ? GASTO.liveAberta : 0);
     if (e.lanterna) g += GASTO.lanterna;
     if (this.portaFechada) g += GASTO.porta;
-    if (!pc && !e.lanterna && !this.portaFechada) g -= GASTO.recarga;
+    if (this.escuro) g -= GASTO.base + GASTO.escuro;
     this.bateria = clamp(this.bateria - g * dt, 0, 100);
     this.gasto = g;
     if (this.bateria <= 20 && !this.avisouBaixa) { this.avisouBaixa = true; this.emitir('bateriaBaixa', {}); }
@@ -197,8 +266,8 @@ export class Partida {
       this.energia = false;
       this.portaFechada = false;
       this.apagao = { t: 0, fim: 11 + this.rng() * 9, musica: false };
-      for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; b.forcando = 0; }
-      this.pedido = this.maldita = null;
+      for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; b.forcando = 0; b.caca = false; }
+      this.pedido = this.maldita = this.ronda = this.perigo = null; this.escuro = false;
       this.emitir('apagao', {});
     }
   }
@@ -211,7 +280,7 @@ export class Partida {
   }
 
   _morrer(id, motivo = null) {
-    if (this.sal && this.energia && motivo !== 'vazia') { this.sal = false; const b = this.bichos[id]; if (id === 'entregador') this.portaFechada = false; this._sair(b, 'sal'); this.emitir('salvou', { id }); return; }
+    if (this.sal && this.energia && motivo !== 'vazia') { this.sal = false; if (id === 'sindico') { this._fimRonda('sal'); this.emitir('salvou', { id }); return; } const b = this.bichos[id]; if (id === 'entregador') this.portaFechada = false; this._sair(b, 'sal'); this.emitir('salvou', { id }); return; }
     this.fim = { tipo: 'morte', por: id, motivo };
     this.emitir('morte', { por: id, motivo });
   }
@@ -221,21 +290,24 @@ export class Partida {
     let fila = null;
     for (const id of IDS) {
       const b = this.bichos[id];
-      if (b.fase !== 'longe' || this.nivel(id) <= 0) continue;
+      if (b.fase !== 'longe' || b.caca || this.nivel(id) <= 0) continue;
       if (b.pronto) { if (!fila || b.prontoEm < fila.prontoEm) fila = this.podeEntrar(id) ? b : fila; continue; }
       let ritmo = 1;
       if (e.modo === 'pc' && e.live === b.local) ritmo = 0.35; // vigiar a live atrasa o bicho
       if (e.olhos && this.olhosT > 2) ritmo *= 1.5;
+      if (this.escuro) ritmo *= id === 'lurker' ? 1.7 : id === 'entregador' ? 0.5 : 1; // o Lurker gosta do escuro; o Entregador acha que não tem ninguém
       b.prox -= dt * ritmo;
       if (b.prox > 0) continue;
       const cam = CAMINHO[id];
       if (b.passo < cam.length - 1) {
         const de = b.local;
         b.passo++;
+        while (b.passo < cam.length - 1 && this.levados.includes(cam[b.passo])) b.passo++; // live sem dono não segura ninguém: o caminho fica mais curto
         b.local = cam[b.passo];
         b.lugar = this.rng() < 0.5 ? 0 : 1;
         b.prox = this._tempo(id);
         this.emitir('moveu', { id, de, para: b.local });
+        if (b.local < LOCAL.CORREDOR && !this.perigo && this.proxPerigo <= 0 && !this.levados.includes(b.local)) this._ataca(b);
       } else { b.pronto = true; b.prontoEm = this.t; }
     }
     if (fila) { fila.pronto = false; this._entrar(fila); }
@@ -268,9 +340,10 @@ export class Partida {
     }
   }
 
-  _sair(b, motivo) {
+  _sair(b, motivo, longe = false) { // longe = foi embora sem ter chegado ao quarto
     b.local = LOCAL.FORA; b.passo = -1; b.fase = 'longe'; b.t = 0; b.pronto = false; b.forcando = 0;
     b.prox = this._tempo(b.id) * 1.05;
+    if (longe) return;
     this.respiro = Math.max(this.respiro, lerp(3.4, 1.1, this.nivel(b.id) / 20));
     this.emitir('saiu', { id: b.id, motivo });
   }

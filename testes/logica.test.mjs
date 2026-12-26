@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Partida, entradaVazia, IDS } from '../src/logica.js';
-import { ESCONDERIJOS, PORTA_POS, JANELA_POS, ARMARIO_POS, GAVETA_POS, NOITES, HORA_SEG, LOCAL, yawPara, pitchPara, difAng } from '../src/regras.js';
+import { ESCONDERIJOS, PORTA_POS, JANELA_POS, ARMARIO_POS, GAVETA_POS, NOITES, HORA_SEG, LOCAL, SALVA, AVISOS, GASTO, PERDA, yawPara, pitchPara, difAng } from '../src/regras.js';
 
 function semente(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -11,10 +11,10 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
   const p = new Partida({ noite, niveis, rng, emitir: (t, d) => eventos.push([p?.t ?? 0, t, d]) });
   const e = entradaVazia();
   const dt = 1 / 30;
-  let tForca = 0, tMal = 0, tPed = 0, percebido = {}, pc = 0, minBat = 100;
+  let tRonda = 0, tFim = 0, tSos = 0, poupa = false, tForca = 0, tMal = 0, tPed = 0, rngErro = false, percebido = {}, pc = 0, minBat = 100;
   const giro = 4.2 * dt; // velocidade de giro humana (rad/s)
   while (!p.fim && p.t < 600) {
-    e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; const q = p.pedido;
+    e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; e.apagar = false; e.aviso = null; const q = p.pedido;
     const b = p.bichos;
     if (estilo === 'parado') { p.passo(dt, e); continue; }
     if (estilo === 'trancado') { e.porta = !p.portaFechada; p.passo(dt, e); continue; }
@@ -29,15 +29,30 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       if (percebido[id] === undefined) percebido[id] = p.t + reacao * (0.7 + rng() * 0.6) + (rng() < erro ? 9 : 0);
     }
     const ve = (id) => percebido[id] !== undefined && p.t >= percebido[id];
+    if (p.ronda) { tRonda += dt; tFim = 0; } else { tRonda = 0; tFim += dt; } if (p.perigo) tSos += dt; else tSos = 0;
     let alvo = null, mexer = true, olha = null;
     e.olhos = false; e.lanterna = false;
     if (b.entregador.forcando > 0) { tForca = (tForca || 0) + dt; } else tForca = 0;
     if (p.maldita) tMal += dt; else tMal = 0; if (q) tPed += dt; else tPed = 0;
-    if (ve('lag')) { mexer = false; }
+    // ronda do Síndico: apaga tudo e espera; sem ronda, só fica no escuro para poupar bateria quando nada acontece
+    if (estilo !== 'claro') {
+      if (poupa ? p.bateria > 60 || p.publico < 0.4 : p.bateria < 32) poupa = !poupa && p.publico > 0.6;
+      const quer = p.ronda ? p.escuro || tRonda > reacao * (rngErro ? 99 : 1.2) : p.escuro && tFim < reacao ? true : poupa && p.livre && !p.perigo && !p.maldita;
+      if (!p.ronda) rngErro = false; else if (tRonda <= dt) rngErro = rng() < erro;
+      if (quer !== p.escuro) e.apagar = true;
+      if (quer) e.modo = 'quarto';
+    }
+    if (p.ronda) { e.live = -1; if (p.escuro) e.modo = 'quarto'; }
+    else if (ve('lag')) { mexer = false; }
     else if (ve('moderadora')) { e.olhos = true; }
     else if (ve('entregador') && !p.portaFechada) { e.modo = 'quarto'; alvo = PORTA_POS; }
     else if (p.portaFechada && tForca > reacao) { e.modo = 'quarto'; alvo = PORTA_POS; }
     else if (ve('lurker')) { e.modo = 'quarto'; alvo = ESCONDERIJOS[b.lurker.esc].pos; }
+    else if (p.escuro && poupa) { e.modo = 'quarto'; }
+    else if (!['semPc', 'egoista'].includes(estilo) && p.perigo && p.livre && tSos > reacao + 0.6) {
+      e.modo = 'pc'; e.live = p.perigo.live; // abre a live, reconhece o bicho, escolhe a mensagem
+      if (tSos > reacao * 2 + 1.4 && p.mudez <= 0) e.aviso = rng() < erro * 3 ? Object.keys(AVISOS)[Math.floor(rng() * 5)] : SALVA[p.perigo.id];
+    }
     else if (estilo !== 'semPc' && p.maldita && tMal > reacao + 0.8) { e.modo = 'pc'; e.live = -1; e.banir = tMal > reacao + 1.6; }
     else if (q && !(estilo === 'semPc' && q.id === 'live') && tPed > reacao + 1 && ['janela', 'armario', 'costas', 'gaveta', 'olhos', 'live', 'porta'].includes(q.id) && !ativo.entregador) {
       if (q.id === 'olhos') e.olhos = true; else if (q.id === 'live') { e.modo = 'pc'; e.live = q.live; } else { e.modo = 'quarto'; alvo = { janela: JANELA_POS, armario: ARMARIO_POS, costas: PORTA_POS, porta: PORTA_POS, gaveta: GAVETA_POS }[q.id]; olha = q.id; }
@@ -131,9 +146,58 @@ test('porta: não desfaz o que o jogador acabou de fazer, e segurar vale por um 
 });
 
 test('nunca usar o PC esvazia a live e perde', () => { for (let n = 0; n < NOITES.length; n++) { let v = 0, vazia = 0; for (let s = 1; s <= 25; s++) { const { p } = jogar({ noite: n, seed: s * 131, reacao: 0.5, estilo: 'semPc' }); if (p.fim.tipo === 'vitoria') v++; if (p.fim.motivo === 'vazia') vazia++; } assert.equal(v, 0, `noite ${n + 1}: ${v} vitórias sem PC`); assert.ok(vazia > 0); } });
-test('sair do PC por pouco tempo não esvazia a live', () => { const p = new Partida({ noite: 2, niveis: { entregador: 0, lurker: 0, moderadora: 0, lag: 0 } }), e = entradaVazia(); p.proxPedido = 1e9; /* pedido ignorado também tira viewers */ for (let k = 0; k < 8; k++) { e.modo = 'quarto'; for (let i = 0; i < 15 * 30; i++) p.passo(1 / 30, e); e.modo = 'pc'; for (let i = 0; i < 5 * 30; i++) p.passo(1 / 30, e); } assert.equal(p.fim, null); assert.ok(p.publico > 0.9, String(p.publico)); });
+test('sair do PC por pouco tempo não esvazia a live', () => { const p = new Partida({ noite: 2, niveis: { entregador: 0, lurker: 0, moderadora: 0, lag: 0 } }), e = entradaVazia(); p.proxPedido = p.proxPorta = 1e9; /* pedido ignorado também tira viewers; porta que bate sozinha e fica fechada acaba com a bateria */ for (let k = 0; k < 8; k++) { e.modo = 'quarto'; for (let i = 0; i < 15 * 30; i++) p.passo(1 / 30, e); e.modo = 'pc'; for (let i = 0; i < 5 * 30; i++) p.passo(1 / 30, e); } assert.equal(p.fim, null); assert.ok(p.publico > 0.9, String(p.publico)); });
 
 test('BANIR responde mesmo com a Moderadora no quarto', () => {
   const p = new Partida({ noite: 3, rng: semente(4) }), e = entradaVazia(); for (const id of IDS) p.bichos[id].prox = 1e9; Object.assign(p.bichos.moderadora, { local: LOCAL.QUARTO, fase: 'aviso', t: 0, dur: 9 });
   p.maldita = { id: 'lurker', t: 1, dur: 8 }; p.passo(1 / 60, { ...e, modo: 'pc' }); assert.equal(p.maldita.t, 1, 'o relógio da mensagem espera'); p.passo(1 / 60, { ...e, modo: 'pc', banir: true }); assert.equal(p.maldita, null); assert.equal(p.subs, 1);
 });
+
+// Partida sem nada acontecendo sozinho, para testar uma regra por vez
+const calma = (noite = 2) => { const ev = [], p = new Partida({ noite, rng: semente(7), emitir: (t, d) => ev.push([t, d]) }); p.proxPorta = p.proxPedido = p.proxMaldita = p.proxRonda = p.proxPerigo = p.proxBug = p.proxDonate = 1e9; for (const id of IDS) p.bichos[id].prox = 1e9; return { p, ev, tem: (n) => ev.filter(([t]) => t === n).map(([, d]) => d) }; };
+const anda = (p, s, e) => { for (let i = 0; i < s * 60 && !p.fim; i++) p.passo(1 / 60, e); };
+
+test('SÍNDICO: luz acesa mata, tudo apagado salva, lanterna entrega', () => {
+  for (const [caso, apaga, lanterna, vive] of [['no escuro', true, false, true], ['PC ligado', false, false, false], ['escuro com lanterna', true, true, false]]) {
+    const { p, tem } = calma(), e = { ...entradaVazia(), lanterna }; p.proxRonda = 0; p.portaFechada = true; p.passo(1 / 60, e); assert.equal(p.ronda?.fase, 'vem', caso);
+    if (apaga) p.passo(1 / 60, { ...e, apagar: true }); anda(p, 25, e);
+    assert.equal(!p.fim, vive, caso); if (vive) { assert.equal(tem('saiu')[0].id, 'sindico'); assert.equal(tem('rondaOlha')[0].abriu, true, 'ele tem a chave: porta fechada não segura'); } else assert.equal(p.fim.por, 'sindico');
+  }
+});
+test('SÍNDICO: sempre dá tempo de apagar, e a ronda nunca vem junto com outro bicho', () => {
+  for (let noite = 0; noite < 6; noite++) for (let s = 1; s < 25; s++) {
+    const p = new Partida({ noite, rng: semente(s * 13), emitir: (t, d) => { if (t === 'rondaVem') { assert.ok(d.dur >= 4.5, 'aviso curto demais'); assert.ok(p.livre || p.exclusivo === 'sindico'); } } }), e = entradaVazia();
+    while (!p.fim && p.t < 300) { p.passo(1 / 20, e); const b = p.bichos; if (p.ronda) assert.ok(b.lag.local < 3 && b.moderadora.local < 3 && b.lurker.local < 3 && b.entregador.fase === 'longe'); }
+  }
+});
+test('escuro: recarrega a bateria, derruba o PC e afasta viewers', () => {
+  const { p } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 1 }; p.bateria = 40; anda(p, 10, e); const gastou = 40 - p.bateria; assert.ok(gastou > 5);
+  p.passo(1 / 60, { ...e, apagar: true }); assert.ok(p.escuro); const antes = p.bateria, pub = p.publico; anda(p, 10, e); assert.ok(p.bateria - antes > 12, 'recarregou pouco'); assert.ok(p.publico < pub - 0.2);
+  p.passo(1 / 60, { ...e, apagar: true }); assert.ok(!p.escuro); const q = calma().p; q.bateria = 40; anda(q, 10, entradaVazia()); assert.ok(q.bateria < 40, 'fora do escuro não recarrega'); assert.ok(GASTO.escuro > 1);
+});
+test('quem nunca apaga a luz não vence noite nenhuma', () => { for (let n = 0; n < NOITES.length; n++) assert.ok(taxa({ noite: n, estilo: 'claro', reacao: 0.6 }, 25).taxa <= 0.05, `noite ${n + 1}`); });
+test('mensagens: cada bicho tem a sua, a errada piora e "cuidado" ganha tempo uma vez', () => {
+  for (const id of IDS) {
+    const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 1 }, b = p.bichos[id]; Object.assign(b, { local: 1, passo: 0 }); p._ataca(b); anda(p, 3, e); assert.equal(p.perigo.id, id);
+    let t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t < t, 'cuidado ganha tempo'); anda(p, 1.6, e); t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t >= t, 'só uma vez');
+    anda(p, 1.6, e); t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: Object.keys(AVISOS).find((a) => a !== 'cuidado' && a !== SALVA[id]) }); assert.ok(p.perigo.t > t + 2, 'errada piora');
+    anda(p, 0.5, e); p.passo(1 / 60, { ...e, aviso: SALVA[id] }); assert.ok(p.perigo, 'não dá para sair clicando em tudo'); anda(p, 1.2, e); p.passo(1 / 60, { ...e, aviso: SALVA[id] });
+    assert.equal(p.perigo, null); assert.equal(p.salvos, 1); assert.equal(b.local, LOCAL.FORA); assert.equal(p.subs, 2); assert.deepEqual(tem('salvo')[0], { id, live: 1 });
+  }
+});
+test('mensagem na live errada não salva, e fora do PC não sai', () => {
+  const { p, tem } = calma(), b = p.bichos.lurker; Object.assign(b, { local: 1, passo: 0 }); p._ataca(b); p.passo(1 / 60, { ...entradaVazia(), modo: 'pc', live: 0, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso')[0].deu, 'nada'); anda(p, 2, entradaVazia()); p.passo(1 / 60, { ...entradaVazia(), live: 1, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso').length, 1);
+});
+test('streamer não avisado é levado: custa subs, encurta o caminho e não volta', () => {
+  const { p, tem } = calma(), e = entradaVazia(), b = p.bichos.lag; p.subs = 10; const n = p.nivel('lurker'); Object.assign(b, { local: 1, passo: 1 }); p._ataca(b); p.pedido = { id: 'live', live: 1, t: 0, feito: 0, dur: 99 }; anda(p, 30, { ...e, modo: 'pc' });
+  assert.deepEqual(p.levados, [1]); assert.equal(p.subs, 10 - PERDA); assert.equal(tem('levou')[0].live, 1); assert.ok(p.nivel('lurker') > n); assert.equal(p.pedido, null, 'pedido de olhar a live que caiu some'); assert.ok(!Array.from({ length: 40 }, () => p._noAr()).includes(1));
+  const l = p.bichos.lurker; Object.assign(l, { local: -1, passo: -1, prox: 0 }); p.passo(1 / 60, e); assert.equal(l.local, LOCAL.CORREDOR, 'pula a live vazia');
+});
+test('o resgate espera quando o Zetti está preso com um bicho', () => {
+  const { p } = calma(), b = p.bichos.entregador; Object.assign(b, { local: 0, passo: 0 }); p._ataca(b); Object.assign(p.bichos.moderadora, { local: LOCAL.QUARTO, fase: 'aviso', t: 0, dur: 5 }); anda(p, 4, { ...entradaVazia(), olhos: true }); assert.equal(p.perigo.t, 0);
+});
+test('luz do corredor: espanta o Lurker, atrasa os outros e demora para voltar', () => {
+  const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 2 }; Object.assign(p.bichos.lurker, { local: 2, passo: 1 }); Object.assign(p.bichos.lag, { local: 2, passo: 2, prox: 1 }); p.passo(1 / 60, { ...e, aviso: 'luz' });
+  assert.equal(p.bichos.lurker.local, LOCAL.FORA); assert.ok(p.bichos.lag.prox > 6); assert.deepEqual(tem('corredorLuz')[0].foi, ['lurker', 'lag']); anda(p, 3, e); p.passo(1 / 60, { ...e, aviso: 'luz' }); assert.ok(tem('corredorLuz')[1].espera > 20);
+});
+test('ignorar os outros streamers custa caro nas noites difíceis', () => { const N = 60, bom = taxa({ noite: 3, reacao: 0.75 }, N).taxa, mau = taxa({ noite: 3, reacao: 0.75, estilo: 'egoista' }, N).taxa; assert.ok(bom - mau > 0.25, `${bom} contra ${mau}`); });

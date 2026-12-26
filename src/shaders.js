@@ -81,8 +81,9 @@ export const SOMBRA_F = `${CAB} out vec4 c; void main(){ c=vec4(1.); }`;
 // Tela do PC: junta as lives, a interface e os defeitos
 export const TELA_V = `${CAB} in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`;
 export const TELA_F = `${CAB} in vec2 vUv; out vec4 cor;
-uniform sampler2D uInfo; uniform vec4 uRetInfo; uniform sampler2D uLives, uLive, uUi, uChat, uAlerta, uCheia; uniform float uTempo, uBug, uLigada, uPerto; uniform vec4 uAberta; uniform vec4 uGrade[4]; uniform vec4 uRetLive, uRetChat, uRetAl; uniform vec3 uCursor; uniform vec4 uTrava; uniform vec2 uCheiaMix; uniform vec4 uGanho; uniform float uAlOn;
+uniform sampler2D uInfo; uniform vec4 uRetInfo; uniform sampler2D uLives, uLive, uUi, uChat, uAlerta, uCheia; uniform float uTempo, uBug, uLigada, uPerto; uniform vec4 uAberta; uniform vec4 uGrade[4]; uniform vec4 uRetLive, uRetChat, uRetAl; uniform vec3 uCursor; uniform vec4 uTrava; uniform vec2 uCheiaMix; uniform vec4 uGanho; uniform float uAlOn; uniform vec2 uSos;
 float h(vec2 p){ vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
+vec3 sos(vec3 c, vec2 q){ vec2 b=min(q,1.-q)*vec2(1.78,1.); float m=smoothstep(.09,.0,min(b.x,b.y)), p=.5+.5*sin(uTempo*mix(6.,17.,uSos.y)); return mix(c,vec3(1.,.04,.09),m*(.35+.65*p)+.07*p); } // moldura vermelha: streamer em perigo
 vec3 tom(vec3 c){ c=c/(c+vec3(.42))*1.42; return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 cam(sampler2D s, vec2 uv, vec2 q, float ganho, float trava, float id){
   if(trava>0.){ float r=floor(q.y*18.); q.x+=(h(vec2(r,floor(uTempo*9.)+id))-.5)*.16*trava*step(.55,h(vec2(r*3.,floor(uTempo*6.)))); q=mix(q,floor(q*vec2(48.,27.))/vec2(48.,27.),step(.7,h(vec2(floor(q.y*7.),floor(uTempo*5.))))*trava); q=clamp(q,.003,.997); }
@@ -92,8 +93,8 @@ void main(){
   vec2 p=vec2(vUv.x,1.-vUv.y); vec2 o=p; float bug=uBug;
   if(bug>0.){ float l=floor(p.y*mix(14.,40.,h(vec2(floor(uTempo*13.),1.)))); float a=h(vec2(l,floor(uTempo*17.))); p.x+=(a-.5)*.22*bug*step(.68,a); p.y+=(h(vec2(floor(uTempo*8.),3.))-.5)*.05*bug*step(.8,bug); p=fract(p); }
   vec3 c; float ab=bug*.006+.0004; vec4 ui=texture(uUi,p); c=vec3(texture(uUi,p+vec2(ab,0.)).r,ui.g,texture(uUi,p-vec2(ab,0.)).b); vec2 q;
-  if(ui.a<.99){ vec3 cu0=c; c=vec3(.02,.018,.03); if(uAberta.x>=0.){ if(dentro(p,uRetLive,q)){ int i=int(uAberta.x); c=cam(uLive,vec2(1.),vec2(q.x,1.-q.y),uGanho[i],uTrava[i],uAberta.x); } }
-    else for(int i=0;i<4;i++) if(dentro(p,uGrade[i],q)){ vec2 b=vec2(float(i&1),float(1-(i>>1)))*.5; vec2 z=vec2(q.x,1.-q.y); if(uTrava[i]>0.){ float r=floor(z.y*18.); z.x=clamp(z.x+(h(vec2(r,floor(uTempo*9.)))-.5)*.16*uTrava[i]*step(.55,h(vec2(r*3.,floor(uTempo*6.)))),0.,1.); } z=clamp(z,.004,.996); vec3 k=tom(texture(uLives,b+z*.5).rgb*uGanho[i]); k+=(h(floor(z*vec2(260.,146.))+floor(uTempo*18.)+float(i))-.5)*.06; k*=.94+.06*sin(z.y*430.); vec2 e=z-.5; c=k*(1.-dot(e,e)*1.15); }
+  if(ui.a<.99){ vec3 cu0=c; c=vec3(.02,.018,.03); if(uAberta.x>=0.){ if(dentro(p,uRetLive,q)){ int i=int(uAberta.x); c=cam(uLive,vec2(1.),vec2(q.x,1.-q.y),uGanho[i],uTrava[i],uAberta.x); if(uSos.x==uAberta.x) c=sos(c,q); } }
+    else for(int i=0;i<4;i++) if(dentro(p,uGrade[i],q)){ vec2 b=vec2(float(i&1),float(1-(i>>1)))*.5; vec2 z=vec2(q.x,1.-q.y); if(uTrava[i]>0.){ float r=floor(z.y*18.); z.x=clamp(z.x+(h(vec2(r,floor(uTempo*9.)))-.5)*.16*uTrava[i]*step(.55,h(vec2(r*3.,floor(uTempo*6.)))),0.,1.); } z=clamp(z,.004,.996); vec3 k=tom(texture(uLives,b+z*.5).rgb*uGanho[i]); k+=(h(floor(z*vec2(260.,146.))+floor(uTempo*18.)+float(i))-.5)*.06; k*=.94+.06*sin(z.y*430.); vec2 e=z-.5; c=k*(1.-dot(e,e)*1.15); if(int(uSos.x)==i) c=sos(c,q); }
     c=mix(c,cu0,ui.a); }
   if(dentro(p,uRetChat,q)) c=texture(uChat,q).rgb;
   if(dentro(p,uRetInfo,q)) c=texture(uInfo,q).rgb;

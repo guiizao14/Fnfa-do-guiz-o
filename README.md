@@ -6,11 +6,11 @@ Jogo de terror 3D para navegador, no estilo dos jogos de sobreviver à noite vig
 
 ## Jogar
 
-Baixe o [`index.html`](index.html) e abra com dois cliques no Chrome, Edge ou Firefox. É um arquivo só, não precisa instalar nem ter internet.
+**Pelo link: https://guiizao14.github.io/Fnfa-do-guiz-o/**
+
+Ou baixe o [`index.html`](index.html) e abra com dois cliques no Chrome, Edge ou Firefox. É um arquivo só, não precisa instalar nem ter internet.
 
 **Use fone de ouvido**, mas comece com o volume baixo: alguns sustos são muito altos de propósito. O som é 3D: dá para saber de que lado vem cada passo, e isso decide a partida.
-
-Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy from a branch → main / root*.
 
 ## Controles
 
@@ -21,6 +21,8 @@ Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy f
 | 1 a 4 | abrir uma live no PC |
 | Clique ou F (segurar) | lanterna |
 | Espaço (segurar) | fechar os olhos |
+| R | apagar tudo e recarregar a bateria; de novo, ligar |
+| Z X C V B | com uma live aberta, mandar a mensagem pronta para o streamer |
 | E | porta, gaveta, PC e o que mais você achar, olhando para eles |
 | Clique no chat | escrever uma mensagem |
 | A / D | girar a cadeira |
@@ -33,10 +35,15 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 - **Meta de subs.** Cada noite tem uma meta, de 18 subs na primeira a 26 na sexta. Se der 6h e ela não bateu, a live não acaba: os bichos ficam piores até você bater.
 - **Pedidos do chat.** "Ilumina a janela", "fica 5 segundos de olho fechado", "abre a gaveta"... Cumprir a tempo dá 3 subs. Ignorar espanta viewers e chama um deles.
 - **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
+- **Apagar tudo (R).** PC, LED e abajur desligam. É a única forma de recarregar a bateria e de se esconder do Síndico. Em troca, a live esvazia rápido e o Lurker chega mais cedo.
+- **Salve os outros streamers.** Quando um bicho parte para cima do Vovô ou da Mari, a live deles ganha uma moldura vermelha. Abra e mande a mensagem certa: **TRANCA A PORTA** (Entregador), **LUZ ATRÁS** (Lurker), **FECHA O OLHO** (Moderadora) ou **NÃO SE MEXE** (Lag). **CUIDADO** só ganha uns segundos. Salvar dá 2 subs. Quem não for avisado é levado: a live cai, você perde 4 subs e os bichos ficam mais fortes e mais perto.
+- **Luz do corredor.** Na câmera do corredor, o botão acende a luz de lá: espanta o Lurker e atrasa os outros.
 - **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e aperte E para segurar.
 - **A gaveta do criado-mudo** tem alguma coisa. Nem sempre é boa.
 - **O chat é de verdade.** Boa parte das mensagens foi mandada mesmo por quem acompanha o Zetti: as mais repetidas nas lives são as que mais aparecem, e outras vêm na hora certa, quando a luz pisca, quando algo trava, quando você ignora um pedido. De vez em quando ele lê uma delas em voz alta e responde, com a voz gravada nas lives.
 - Há segredos escondidos no quarto, no chat e no relógio.
+
+![Um bicho atrás do Vovô e as mensagens prontas](capturas/socorro.jpg)
 
 ## Os bichos
 
@@ -48,10 +55,13 @@ Nenhum deles fala. Cada um se entrega pelos próprios barulhos.
 | **O Lurker** | unhas correndo no chão, respiração molhada, dentes batendo | achar onde ele se escondeu e segurar a lanterna na cara dele |
 | **A Moderadora** | cantarolar de boca fechada, vestido arrastando, unhas na parede, sininho | fechar os olhos até o canto parar |
 | **O Lag** | plástico estalando, o som inteiro travando | não olhar e não mexer em nada: nem mouse, nem teclado |
+| **O Síndico** | molho de chaves, chinelo arrastando, lâmpada zumbindo | apertar R e ficar no escuro, sem lanterna, até ele ir embora: ele tem a chave de todas as portas |
+
+![O Síndico na porta, com o quarto apagado](capturas/sindico.jpg)
 
 Eles também aparecem nas outras lives, o chat comenta, e às vezes chega uma donate estranha.
 
-A bateria do PC gasta enquanto você usa o PC, a lanterna e a porta fechada. Fora do PC ela recarrega. Abaixo de 20% a luz da casa pisca e o PC avisa **"a luz da casa vai cair"**. Em 0%, **a energia da casa caiu**.
+A bateria gasta o tempo todo, e mais com o PC, a lanterna e a porta fechada. Ela só recarrega com tudo apagado. Abaixo de 20% a luz da casa pisca e o PC avisa **"a luz da casa vai cair"**. Em 0%, **a energia da casa caiu**.
 
 Mas não demore: longe do PC a live esvazia. Se todo mundo sair, só um continua assistindo.
 
