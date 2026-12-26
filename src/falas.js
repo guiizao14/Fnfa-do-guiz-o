@@ -64,6 +64,7 @@ const DON_BICHO = {
   moderadora: { n: ['MODERADORA', 'mod_da_casa'], v: 13.13, t: ['olha pra mim', 'você quebrou as regras', 'abre os olhos', 'vim te visitar'] },
   lag: { n: ['l̷a̷g̷', 'USUARIO_INVALIDO', 'NaN'], v: 404, t: ['você vai se me me me mexer', 'não pisca', 'recon necta ndo', 'estou no seu quarto quarto quarto'] },
 };
-export const donateComum = () => { const [v, t] = um(DON); return { n: alguem().n, v, t, mau: false }; };
+export const N_DONATES = DON.length;
+export const donateComum = () => { const [v, t] = um(DON); return { n: alguem().n, v, t, mau: false, voz: DON.findIndex((d) => d[1] === t) }; };
 export const donateBicho = (id) => { const d = DON_BICHO[id]; return { n: um(d.n), v: d.v, t: um(d.t), mau: true, id }; };
 export const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');

@@ -49,7 +49,7 @@ São 6 noites, mais uma noite personalizada. Em *Opções* dá para reduzir os f
 ## Por dentro
 
 - Gráficos em WebGL com [three.js](https://threejs.org). Luz e sombras do cenário são calculadas antes e gravadas, por isso o jogo é leve. Se o PC não der conta, a resolução baixa sozinha para manter os 60 fps.
-- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório.
+- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. Só a voz que lê as donates comuns foi gerada no ElevenLabs.
 
 ```
 npm install
