@@ -21,9 +21,9 @@ Ou baixe o [`index.html`](index.html) e abra com dois cliques no Chrome, Edge ou
 | 1 a 4 | abrir uma live no PC |
 | Clique ou F (segurar) | lanterna |
 | Espaço (segurar) | fechar os olhos |
-| R | apagar tudo e recarregar a bateria; de novo, ligar |
+| R | apagar tudo (esconde do Síndico e recarrega a bateria); de novo, ligar |
 | Z X C V B | com uma live aberta, mandar a mensagem pronta para o streamer |
-| E | porta, gaveta, PC e o que mais você achar, olhando para eles |
+| E | porta, cabo na tomada, gaveta, PC e o que mais você achar, olhando para eles |
 | Clique no chat | escrever uma mensagem |
 | A / D | girar a cadeira |
 | Esc | pausar e ajustar volume, sensibilidade e gráficos (apertar de novo não sai da pausa nem perde a noite) |
@@ -35,7 +35,8 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 - **Meta de subs.** Cada noite tem uma meta, de 18 subs na primeira a 26 na sexta. Se der 6h e ela não bateu, a live não acaba: os bichos ficam piores até você bater.
 - **Pedidos do chat.** "Ilumina a janela", "fica 5 segundos de olho fechado", "abre a gaveta"... Cumprir a tempo dá 3 subs. Ignorar espanta viewers e chama um deles.
 - **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
-- **Apagar tudo (R).** PC, LED e abajur desligam. É a única forma de recarregar a bateria e de se esconder do Síndico. Em troca, a live esvazia rápido e o Lurker chega mais cedo.
+- **O cabo na tomada.** No canto direito, embaixo do pôster. Saia do PC, mire na tomada e aperte E: a bateria sobe enquanto você volta para o PC. A tomada é ruim: uma hora o cabo solta, com faísca, e ela precisa esfriar. A luzinha diz tudo: piscando laranja pode ligar, verde está carregando, verde tremendo vai soltar, apagada está quente.
+- **Apagar tudo (R).** PC, LED e abajur desligam. É a única forma de se esconder do Síndico, e a bateria recarrega rápido. Em troca, a live esvazia rápido e o Lurker chega mais cedo.
 - **Salve os outros streamers.** Com a live do Vovô ou da Mari aberta, mande a mensagem certa: **TRANCA A PORTA** (Entregador), **LUZ ATRÁS** (Lurker), **FECHA O OLHO** (Moderadora) ou **NÃO SE MEXE** (Lag). Eles obedecem na hora e o bicho some, mesmo que só estivesse passando; mas o espantado costuma voltar por outro caminho. **CUIDADO** só ganha uns segundos, e a mensagem errada aproxima o bicho. Moldura vermelha é ataque: salvar dá 2 subs. Quem não for avisado é levado: a live cai, você perde 4 subs e os bichos ficam mais fortes e mais perto.
 - **Luz do corredor.** Na câmera do corredor, o botão acende a luz de lá: espanta o Lurker e faz os outros recuarem.
 - **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e aperte E para segurar.
@@ -44,6 +45,8 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 - Há segredos escondidos no quarto, no chat e no relógio.
 
 ![Um bicho atrás do Vovô e as mensagens prontas](capturas/socorro.jpg)
+
+![A tomada no canto, com o cabo ligado](capturas/cabo.jpg)
 
 ## Os bichos
 
@@ -63,11 +66,11 @@ Nenhum deles fala. Cada um se entrega pelos próprios barulhos. A foto de cada u
 
 Eles também aparecem nas outras lives, o chat comenta, e às vezes chega uma donate estranha.
 
-A bateria gasta o tempo todo, e mais com o PC, a lanterna e a porta fechada. Ela só recarrega com tudo apagado. Abaixo de 20% a luz da casa pisca e o PC avisa **"a luz da casa vai cair"**. Em 0%, **a energia da casa caiu**.
+A bateria gasta o tempo todo, e mais com o PC, a lanterna e a porta fechada. Recarrega com o cabo na tomada ou com tudo apagado. Na noite 1 ela gasta menos da metade do que nas últimas, e a cada noite o cabo segura por menos tempo. Abaixo de 20% a luz da casa pisca e o PC avisa **"a luz da casa vai cair"**. Em 0%, **a energia da casa caiu**.
 
 Mas não demore: longe do PC a live esvazia. Se todo mundo sair, só um continua assistindo.
 
-São 6 noites, mais uma noite personalizada. Em *Opções* dá para reduzir os flashes, mudar a qualidade gráfica, ligar legendas e mostrar o FPS.
+São 6 noites, mais uma noite personalizada. Cada noite vencida fica salva no navegador: dá para fechar o jogo e continuar depois. Quem perde ou sai no meio recomeça aquela noite. Em *Opções* dá para reduzir os flashes, mudar a qualidade gráfica, ligar legendas e mostrar o FPS.
 
 ![PC com as 4 lives](capturas/pc.jpg)
 

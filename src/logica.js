@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA, VOLTA, BRAVO,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA, VOLTA, BRAVO, GASTO_NOITE, CABO,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -14,7 +14,7 @@ export const IDS = Object.keys(CAMINHO);
 export const TODOS = [...IDS, 'sindico']; // o Síndico não anda pelas lives: faz a ronda no corredor
 
 export function entradaVazia() {
-  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false, apagar: false, aviso: null };
+  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false, apagar: false, cabo: false, aviso: null };
 }
 
 export class Partida {
@@ -28,6 +28,8 @@ export class Partida {
     this.hora = 0;
     this.levados = []; // lives de quem não foi salvo
     this.bateria = 100;
+    this.consumo = GASTO_NOITE[noite] ?? 1;
+    this.cabo = { ligado: false, t: 0, dur: 0 }; // t = quanto falta para soltar (ligado) ou para a tomada esfriar
     this.avisouBaixa = false;
     this.energia = true;
     this.apagao = null;
@@ -107,7 +109,7 @@ export class Partida {
     }
     if (e.apagar && this.energia) { this.escuro = !this.escuro; this.emitir('luz', { escuro: this.escuro }); }
     if (this.escuro && e.modo === 'pc') e = { ...e, modo: 'quarto', live: -1 }; // PC desligado
-    if (this.energia) this._bateria(dt, e); else { this._escuro(dt, e); return; }
+    if (this.energia) { this._cabo(dt, e); this._bateria(dt, e); } else { this._escuro(dt, e); return; }
     if (!this.energia) return;
 
     // porta
@@ -260,19 +262,31 @@ export class Partida {
     if (this.publico <= 0) { this.publico = 0; this._morrer('lurker', 'vazia'); }
   }
 
+  // O cabo recarrega enquanto o Zetti faz outra coisa, mas a tomada é ruim: ele sempre acaba soltando
+  _cabo(dt, e) {
+    const c = this.cabo, n = Math.min(this.noite, NOITES.length - 1);
+    if (e.cabo) {
+      if (c.ligado) this.emitir('cabo', { deu: 'ja' });
+      else if (c.t > 0) this.emitir('cabo', { deu: 'quente', espera: Math.ceil(c.t) });
+      else { c.ligado = true; c.t = c.dur = CABO.dura[n] * (0.85 + this.rng() * 0.3); this.emitir('cabo', { deu: 'ligou', dur: c.dur }); return; }
+    }
+    if (c.t > 0) c.t -= dt;
+    if (c.ligado && c.t <= 0) { c.ligado = false; c.t = CABO.esfria[n]; this.emitir('caboSoltou', { espera: c.t, puxaram: this.noite >= 1 && this.rng() < 0.35 }); }
+  }
+
   _bateria(dt, e) {
-    let g = GASTO.base;
+    let g = this.escuro ? 0 : GASTO.base;
     const pc = e.modo === 'pc';
     if (pc) g += GASTO.pc + (e.live >= 0 ? GASTO.liveAberta : 0);
     if (e.lanterna) g += GASTO.lanterna;
     if (this.portaFechada) g += GASTO.porta;
-    if (this.escuro) g -= GASTO.base + GASTO.escuro;
+    g = g * this.consumo - (this.escuro ? GASTO.escuro : 0) - (this.cabo.ligado ? CABO.carga : 0);
     this.bateria = clamp(this.bateria - g * dt, 0, 100);
     this.gasto = g;
     if (this.bateria <= 20 && !this.avisouBaixa) { this.avisouBaixa = true; this.emitir('bateriaBaixa', {}); }
     if (this.bateria > 26) this.avisouBaixa = false;
     if (this.bateria <= 0) {
-      this.energia = false;
+      this.energia = false; this.cabo.ligado = false;
       this.portaFechada = false;
       this.apagao = { t: 0, fim: 11 + this.rng() * 9, musica: false };
       for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; b.forcando = 0; b.caca = false; }

@@ -72,7 +72,10 @@ export const NOITES = [
 ];
 
 // Consumo da bateria do PC, em % por segundo.
-export const GASTO = { base: 0.26, pc: 0.4, liveAberta: 0.18, lanterna: 1.1, porta: 0.9, escuro: 1.7 }; // escuro = recarga com tudo apagado: é o único jeito de ganhar bateria de volta
+export const GASTO = { base: 0.26, pc: 0.4, liveAberta: 0.18, lanterna: 1.1, porta: 0.9, escuro: 1.7 }; // escuro = recarga com tudo apagado
+export const GASTO_NOITE = [0.42, 0.62, 0.78, 0.9, 1, 1]; // quanto do consumo vale em cada noite: a primeira é bem mais folgada
+// Cabo do nobreak na tomada: recarrega (% por segundo) por um tempo, solta sozinho e a tomada precisa esfriar. Um valor por noite, em segundos.
+export const CABO = { carga: 1.9, dura: [42, 34, 26, 18, 14, 12], esfria: [5, 10, 18, 28, 36, 40] };
 export const VOLTA = 0.4; // bicho espantado antes de atacar volta mais cedo que o normal
 export const BRAVO = 0.75; // chance de o espantado voltar por fora, sem passar pelas lives
 export const PERDA = 4; // subs que vão embora quando um streamer é levado
@@ -80,6 +83,7 @@ export const PERDA = 4; // subs que vão embora quando um streamer é levado
 // Pontos do quarto usados nos pedidos do chat
 export const JANELA_POS = [-2.3, 1.5, 0.3];
 export const ARMARIO_POS = [1.7, 1.3, 1.2];
+export const TOMADA_POS = [2.29, 0.42, -0.9]; // no canto direito, embaixo do pôster
 export const GAVETA_POS = [-0.92, 0.37, 2.83]; // gaveta de cima do criado-mudo
 // Pedidos do chat: seg = quanto tempo precisa cumprir
 export const PEDIDOS = { janela: 1.6, armario: 1.6, olhos: 5, porta: 4, costas: 6, live: 5, gaveta: 0 };

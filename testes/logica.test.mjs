@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Partida, entradaVazia, IDS } from '../src/logica.js';
-import { ESCONDERIJOS, PORTA_POS, JANELA_POS, ARMARIO_POS, GAVETA_POS, NOITES, HORA_SEG, LOCAL, SALVA, AVISOS, GASTO, PERDA, yawPara, pitchPara, difAng } from '../src/regras.js';
+import { ESCONDERIJOS, PORTA_POS, JANELA_POS, ARMARIO_POS, GAVETA_POS, TOMADA_POS, CABO, NOITES, HORA_SEG, LOCAL, SALVA, AVISOS, GASTO, PERDA, yawPara, pitchPara, difAng } from '../src/regras.js';
 
 function semente(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -14,7 +14,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
   let tRonda = 0, tFim = 0, tSos = 0, poupa = false, tVis = 0, visita = null, tForca = 0, tMal = 0, tPed = 0, rngErro = false, percebido = {}, pc = 0, minBat = 100;
   const giro = 4.2 * dt; // velocidade de giro humana (rad/s)
   while (!p.fim && p.t < 600) {
-    e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; e.apagar = false; e.aviso = null; const q = p.pedido;
+    e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; e.apagar = false; e.cabo = false; e.aviso = null; const q = p.pedido;
     const b = p.bichos;
     if (estilo === 'parado') { p.passo(dt, e); continue; }
     if (estilo === 'trancado') { e.porta = !p.portaFechada; p.passo(dt, e); continue; }
@@ -58,6 +58,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       if (q.id === 'olhos') e.olhos = true; else if (q.id === 'live') { e.modo = 'pc'; e.live = q.live; } else { e.modo = 'quarto'; alvo = { janela: JANELA_POS, armario: ARMARIO_POS, costas: PORTA_POS, porta: PORTA_POS, gaveta: GAVETA_POS }[q.id]; olha = q.id; }
     }
     else if (p.portaFechada && !ativo.entregador) { e.modo = 'quarto'; alvo = PORTA_POS; }
+    else if (estilo !== 'semCabo' && p.bateria < 62 && !p.cabo.ligado && p.cabo.t <= 0 && !p.escuro) { e.modo = 'quarto'; alvo = TOMADA_POS; olha = 'cabo'; } // liga o cabo quando sobra um respiro
     else if (estilo === 'cacador' && (visita = IDS.map((id) => b[id]).find((x) => x.fase === 'longe' && (x.local === 0 || x.local === 1 || (x.local === 2 && p.luzCorr <= 0))))) { // espanta das lives quem ainda nem atacou
       e.modo = 'pc'; e.live = visita.local; tVis += dt; if (tVis > reacao * 2 + 1 && p.mudez <= 0) { e.aviso = visita.local === 2 ? 'luz' : rng() < erro * 3 ? Object.keys(AVISOS)[Math.floor(rng() * 5)] : SALVA[visita.id]; tVis = 0; }
     }
@@ -72,7 +73,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       e.yaw += Math.sign(dy) * Math.min(Math.abs(dy), giro); e.pitch += Math.sign(dp) * Math.min(Math.abs(dp), giro);
       e.mexeu += 0.3;
       if (Math.abs(dy) < 0.15) {
-        if (olha === 'costas') { /* só olha */ } else if (olha === 'porta') e.porta = !p.portaFechada; else if (olha === 'gaveta') e.gaveta = Math.abs(dp) < 0.2; else if (alvo === PORTA_POS) e.porta = true; else e.lanterna = true;
+        if (olha === 'costas') { /* só olha */ } else if (olha === 'porta') e.porta = !p.portaFechada; else if (olha === 'gaveta') e.gaveta = Math.abs(dp) < 0.2; else if (olha === 'cabo') e.cabo = Math.abs(dp) < 0.2; else if (alvo === PORTA_POS) e.porta = true; else e.lanterna = true;
       }
     }
     p.passo(dt, e);
@@ -81,6 +82,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
   return { p, eventos, minBat };
 }
 
+const HUMANO = { reacao: 1.1, erro: 0.02 }; // joga bem, mas demora um pouco e às vezes não percebe
 function taxa(op, n = 120) {
   let v = 0; const m = {};
   for (let s = 1; s <= n; s++) { const { p } = jogar({ ...op, seed: s * 7919 }); if (p.fim?.tipo === 'vitoria') v++; else m[p.apagao ? 'apagao' : p.fim?.por] = (m[p.apagao ? 'apagao' : p.fim?.por] || 0) + 1; }
@@ -179,6 +181,23 @@ test('escuro: recarrega a bateria, derruba o PC e afasta viewers', () => {
   p.passo(1 / 60, { ...e, apagar: true }); assert.ok(p.escuro); const antes = p.bateria, pub = p.publico; anda(p, 10, e); assert.ok(p.bateria - antes > 12, 'recarregou pouco'); assert.ok(p.publico < pub - 0.2);
   p.passo(1 / 60, { ...e, apagar: true }); assert.ok(!p.escuro); const q = calma().p; q.bateria = 40; anda(q, 10, entradaVazia()); assert.ok(q.bateria < 40, 'fora do escuro não recarrega'); assert.ok(GASTO.escuro > 1);
 });
+test('cabo: recarrega com o PC ligado, solta sozinho e a tomada precisa esfriar', () => {
+  for (const noite of [0, 2, 5]) {
+    const { p, tem } = calma(noite), pc = { ...entradaVazia(), modo: 'pc', live: 1 }; p.bateria = 30; p.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.ok(p.cabo.ligado); const dur = tem('cabo')[0].dur; assert.ok(Math.abs(dur / CABO.dura[noite] - 1) <= 0.151, String(dur));
+    anda(p, 10, pc); assert.ok(p.bateria > 39, `noite ${noite + 1}: com live aberta ainda sobe, ${p.bateria}`); p.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.equal(tem('cabo')[1].deu, 'ja', 'apertar de novo não solta');
+    anda(p, dur - 9, pc); assert.ok(!p.cabo.ligado); assert.equal(tem('caboSoltou').length, 1); const b = p.bateria; anda(p, 1, pc); assert.ok(p.bateria < b, 'solto volta a gastar');
+    p.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.equal(tem('cabo')[2].deu, 'quente'); assert.ok(!p.cabo.ligado); anda(p, CABO.esfria[noite] - 3, pc); p.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.ok(!p.cabo.ligado, 'ainda quente'); anda(p, 2, pc); p.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.ok(p.cabo.ligado, 'esfriou: liga de novo');
+  }
+});
+test('cabo não funciona no apagão e não passa de 100%', () => {
+  const { p } = calma(0); p.bateria = 99; p.passo(1 / 60, { ...entradaVazia(), cabo: true }); anda(p, 5, entradaVazia()); assert.equal(p.bateria, 100);
+  const q = calma(5).p; q.cabo.ligado = true; q.cabo.t = 9; q.bateria = 0.001; q.cabo.ligado = false; q.passo(1 / 60, { ...entradaVazia(), lanterna: true }); assert.equal(q.energia, false); q.passo(1 / 60, { ...entradaVazia(), cabo: true }); assert.ok(!q.cabo.ligado);
+});
+test('noite 1: a bateria dura quase a noite toda no PC, e cada noite gasta mais', () => {
+  const dura = NOITES.map((_, noite) => { const { p } = calma(noite); let t = 0; while (p.energia && t < 900) { p.passo(1 / 20, { ...entradaVazia(), modo: 'pc', live: 1 }); p.fim = null; p.extra = true; t += 1 / 20; } return Math.round(t); });
+  console.log('bateria dura (s), PC com live aberta:', dura.join(' ')); assert.ok(dura[0] > 270, String(dura[0])); for (let i = 1; i < 5; i++) assert.ok(dura[i] < dura[i - 1]);
+});
+test('na noite 1 quase ninguém perde por falta de bateria', () => { for (const estilo of ['normal', 'semCabo']) { const { m, taxa: v } = taxa({ noite: 0, reacao: 1.6, erro: 0.06, estilo }, 100); console.log('noite 1,', estilo + ':', v, JSON.stringify(m)); assert.ok((m.apagao || 0) <= 5, estilo + ' ' + JSON.stringify(m)); } });
 test('quem nunca apaga a luz não vence noite nenhuma', () => { for (let n = 0; n < NOITES.length; n++) assert.ok(taxa({ noite: n, estilo: 'claro', reacao: 0.6 }, 25).taxa <= 0.05, `noite ${n + 1}`); });
 test('mensagens: cada bicho tem a sua, a errada piora e "cuidado" ganha tempo uma vez', () => {
   for (const id of IDS) {
@@ -199,7 +218,7 @@ test('com dois bichos na live, some só o da mensagem; a errada aproxima quem es
   const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 1 }, { lurker, moderadora } = p.bichos; Object.assign(lurker, { local: 1, passo: 0, prox: 20 }); Object.assign(moderadora, { local: 1, passo: 1, prox: 20 });
   p.passo(1 / 60, { ...e, aviso: 'porta' }); assert.equal(tem('aviso')[0].deu, 'errado'); assert.ok(lurker.prox < 17.1); anda(p, 1.6, e); p.passo(1 / 60, { ...e, aviso: 'olho' }); assert.equal(moderadora.local, LOCAL.FORA); assert.equal(lurker.local, LOCAL.MARI);
 });
-test('sair espantando tudo o que aparece nas lives não deixa o jogo fácil', () => { const N = 60, r = [3, 5].map((noite) => taxa({ noite, reacao: 0.75, estilo: 'cacador' }, N).taxa); console.log('caçador:', r.join(' ')); assert.ok(r[0] > 0.6 && r[1] < 0.75 && r[1] > 0.1, r.join(' ')); });
+test('sair espantando tudo o que aparece nas lives não deixa o jogo fácil', () => { const N = 60, r = [3, 5].map((noite) => taxa({ noite, ...HUMANO, estilo: 'cacador' }, N).taxa); console.log('caçador:', r.join(' ')); assert.ok(r[0] > 0.55 && r[0] < 0.95 && r[1] < 0.3, r.join(' ')); });
 test('mensagem na live errada não salva, e fora do PC não sai', () => {
   const { p, tem } = calma(), b = p.bichos.lurker; Object.assign(b, { local: 1, passo: 0 }); p._ataca(b); p.passo(1 / 60, { ...entradaVazia(), modo: 'pc', live: 0, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso')[0].deu, 'nada'); anda(p, 2, entradaVazia()); p.passo(1 / 60, { ...entradaVazia(), live: 1, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso').length, 1);
 });
@@ -215,4 +234,5 @@ test('luz do corredor: espanta o Lurker, atrasa os outros e demora para voltar',
   const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 2 }; Object.assign(p.bichos.lurker, { local: 2, passo: 1 }); Object.assign(p.bichos.lag, { local: 2, passo: 2, prox: 1 }); p.passo(1 / 60, { ...e, aviso: 'luz' });
   assert.equal(p.bichos.lurker.local, LOCAL.FORA); assert.ok(p.bichos.lag.prox > 6); assert.deepEqual(tem('corredorLuz')[0].foi, ['lurker', 'lag']); anda(p, 3, e); p.passo(1 / 60, { ...e, aviso: 'luz' }); assert.ok(tem('corredorLuz')[1].espera > 20);
 });
-test('ignorar os outros streamers custa caro nas noites difíceis', () => { const N = 60, bom = taxa({ noite: 3, reacao: 0.75 }, N).taxa, mau = taxa({ noite: 3, reacao: 0.75, estilo: 'egoista' }, N).taxa; assert.ok(bom - mau > 0.25, `${bom} contra ${mau}`); });
+test('ignorar os outros streamers custa vitórias nas noites difíceis', () => { const media = (estilo) => [3, 4].reduce((a, noite) => a + taxa({ noite, ...HUMANO, estilo }, 130).taxa / 2, 0), bom = media('normal'), mau = media('egoista'); console.log('cuida dos outros:', bom.toFixed(2), '· ignora:', mau.toFixed(2)); assert.ok(bom - mau > 0.08, `${bom} contra ${mau}`); });
+test('com o cabo ninguém que joga direito perde por bateria, e as noites continuam difíceis', () => { const r = NOITES.map((_, noite) => taxa({ noite, ...HUMANO }, 60)); console.log('humano :', r.map((x) => x.taxa.toFixed(2)).join(' ')); assert.ok(r.every((x) => (x.m.apagao || 0) <= 2), JSON.stringify(r.map((x) => x.m))); assert.ok(r[0].taxa > 0.65 && r[4].taxa < 0.75 && r[5].taxa < 0.3); });

@@ -7,6 +7,7 @@
   "scripts": {
     "esculpir": "node ferramentas/esculpir.mjs",
     "assar": "node ferramentas/assar.mjs",
+    "objetos": "node ferramentas/assar.mjs objetos",
     "build": "node ferramentas/build.mjs",
     "tudo": "npm run esculpir && npm run assar && npm run sons && npm run build",
     "dev": "node ferramentas/servir.mjs",

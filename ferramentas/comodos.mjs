@@ -32,6 +32,19 @@ export function gaveta(m) {
   m.mt({ c: 0x684830, l: L.MADEIRA, r: 0.45, uv: 1.4 }).caixa(0, -0.095, 0, 0.37, 0.19, 0.016, { r: 0.006 }); m.mt({ c: 0xb0a080, l: L.METAL, r: 0.3, m: 0.9 }).esfera(0, 0, -0.016, 0.011, { seg: 10 });
   m.mt({ c: 0x4a3322, l: L.MADEIRA, r: 0.6, uv: 1.4 }).caixa(0, -0.085, 0.16, 0.33, 0.012, 0.31); for (const s of [-1, 1]) m.caixa(s * 0.16, -0.085, 0.16, 0.012, 0.14, 0.31); m.caixa(0, -0.085, 0.31, 0.33, 0.14, 0.012);
 }
+// Tomada do canto direito e o cabo do nobreak. São dois objetos no mesmo lugar e só um aparece por vez: solto no chão ou ligado
+export function cabo(m, ligado) {
+  const y = 0.42, z = -0.9, laranja = 0xf07a1c;
+  m.dentro([T(2.299, y, z), RY(-PI / 2)], (q) => {
+    q.mt({ c: 0xf4f0e4, r: 0.35 }).caixa(0, 0, 0.006, 0.14, 0.2, 0.012, { r: 0.005, base: false }); q.mt({ c: 0xd6d0c0, r: 0.4 }).caixa(0, -0.016, 0.012, 0.074, 0.084, 0.008, { r: 0.004, base: false });
+    if (!ligado) { q.mt({ c: 0x0a0a0c, r: 0.7 }); for (const x of [-0.0125, 0.0125]) q.dentro([T(x, -0.012, 0.0205), RX(PI / 2)], (k) => k.cil(0, 0, 0, 0.0052, 0.002, { seg: 10 })); }
+    q.mt({ c: ligado ? [0.12, 1, 0.4] : [1, 0.42, 0.06], em: 1 }).caixa(0, 0.062, 0.013, 0.07, 0.02, 0.006, { r: 0.003, base: false });
+  });
+  const chao = [[0.52, 0.07, -1.1], [0.66, 0.02, -1.02], [0.95, 0.011, -0.9], [1.25, 0.011, -1.05], [1.55, 0.011, -0.86]];
+  const plugue = (q) => { q.mt({ c: 0x1c1c20, r: 0.4 }).caixa(0, -0.017, 0.02, 0.046, 0.034, 0.04, { r: 0.008 }); q.caixa(0, -0.011, 0.048, 0.026, 0.022, 0.026, { r: 0.006 }); };
+  if (ligado) { m.mt({ c: laranja, r: 0.5 }).tubo([...chao, [1.85, 0.011, -0.98], [2.1, 0.03, -0.93], [2.185, 0.16, -0.905], [2.2, 0.33, -0.9], [2.215, y - 0.02, z], [2.235, y - 0.012, z]], 0.0075, { seg: 8, sub: 5 }); m.dentro([T(2.283, y - 0.012, z), RY(-PI / 2)], plugue); }
+  else { m.mt({ c: laranja, r: 0.5 }).tubo([...chao, [1.78, 0.011, -0.74], [1.98, 0.011, -0.82], [1.96, 0.011, -1.0], [1.8, 0.013, -1.02], [1.76, 0.02, -0.9], [1.86, 0.024, -0.8]], 0.0075, { seg: 8, sub: 5 }); m.dentro([T(1.925, 0.026, -0.735), RY(-PI / 2 - 0.85), RX(0.12)], (q) => { plugue(q); q.mt({ c: 0xd8d0b8, l: L.METAL, r: 0.25, m: 0.9 }); for (const x of [-0.0105, 0.0105]) q.dentro([T(x, 0, 0), RX(-PI / 2)], (k) => k.cil(0, 0, 0, 0.0035, 0.02, { seg: 8 })); }); }
+}
 export function porta(m, w, h, cor, esp = 0.038) { // folha com 4 almofadas; dobradiça em x=0
   m.mt({ c: cor, l: L.MADEIRA, r: 0.5, uv: 1.1, res: 0.12 }).caixa(w / 2, 0.006, 0, w, h - 0.012, esp, { r: 0.005 });
   for (const s of [1, -1]) for (const [px, py, pw, ph] of [[0.27, 0.42, 0.27, 0.52], [0.73, 0.42, 0.27, 0.52], [0.27, 1.38, 0.27, 0.96], [0.73, 1.38, 0.27, 0.96]]) {

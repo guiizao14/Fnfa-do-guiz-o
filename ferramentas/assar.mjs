@@ -4,7 +4,21 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { Malha, rng } from './malha.mjs';
-import { quarto, corredor, salaVovo, quartoMari, porta, gaveta, cadeira, helice, lanterna } from './comodos.mjs';
+import { quarto, corredor, salaVovo, quartoMari, porta, gaveta, cadeira, helice, lanterna, cabo } from './comodos.mjs';
+
+// Peças que se mexem não têm luz assada. "node ferramentas/assar.mjs objetos" troca só elas, sem refazer a luz dos cômodos.
+const OBJETOS = [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['gaveta', gaveta], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna], ['cabo_solto', (m) => cabo(m, false)], ['cabo_ligado', (m) => cabo(m, true)]];
+const u8 = (x) => Math.round(Math.min(1, Math.max(0, x)) * 255);
+const pilha = () => { const p = { blocos: [], off: 0, poe: (ta) => { const b = Buffer.from(ta.buffer, ta.byteOffset, ta.byteLength), o = p.off; p.blocos.push(b); p.off += b.length; const r = (4 - (p.off % 4)) % 4; if (r) { p.blocos.push(Buffer.alloc(r)); p.off += r; } return o; } }; return p; };
+const gravar = (cab, p) => { const j = Buffer.from(JSON.stringify(cab)), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync('dados/cena.bin', Buffer.concat([h, j, Buffer.alloc((4 - ((4 + j.length) % 4)) % 4), ...p.blocos])); };
+const quant = (m) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let v = 0; v < m.n; v++) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], m.pos[v * 3 + a]); mx[a] = Math.max(mx[a], m.pos[v * 3 + a]); } const c = [0, 1, 2].map((a) => (mn[a] + mx[a]) / 2), esc = Math.max(...[0, 1, 2].map((a) => (mx[a] - mn[a]) / 2)) * 1.0001, P = new Int16Array(m.n * 4), N = new Int8Array(m.n * 4); for (let v = 0; v < m.n; v++) for (let a = 0; a < 3; a++) { P[v * 4 + a] = Math.round(((m.pos[v * 3 + a] - c[a]) / esc) * 32767); N[v * 4 + a] = Math.round(m.nor[v * 3 + a] * 127); } return { c, esc, P, N }; };
+function objetos(cab, poe) {
+  cab.objetos = {};
+  for (const [nome, f] of OBJETOS) {
+    const m = new Malha(); f(m); const n = m.n, q = quant(m), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4); for (let v = 0; v < n; v++) { for (let a = 0; a < 3; a++) C[v * 4 + a] = u8(m.cor[v * 3 + a]); C[v * 4 + 3] = 255; M[v * 4] = m.mat[v * 4]; M[v * 4 + 1] = u8(m.mat[v * 4 + 1]); M[v * 4 + 2] = m.mat[v * 4 + 3]; }
+    cab.objetos[nome] = { c: q.c, esc: q.esc, n, ni: m.idx.length, i32: true, P: poe(q.P), N: poe(q.N), C: poe(C), M: poe(M), I: poe(Uint32Array.from(m.idx)) };
+  }
+}
 
 const enf = JSON.parse(readFileSync('.cache/enfeites.json', 'utf8'));
 const montar = () => { const q = quarto(enf), c = corredor(), v = salaVovo(enf), k = quartoMari(enf); return [{ nome: 'predio', partes: [q, c], luzes: q.luzes }, { nome: 'vovo', partes: [v], luzes: v.luzes }, { nome: 'mari', partes: [k], luzes: k.luzes }]; };
@@ -96,6 +110,9 @@ if (!isMainThread) {
     }
     parentPort.postMessage({ ci, pi, a, out }, [out.buffer]);
   });
+} else if (process.argv[2] === 'objetos') {
+  const b = readFileSync('dados/cena.bin'), n = b.readUInt32LE(0), cab = JSON.parse(b.subarray(4, 4 + n)), base = Math.ceil((4 + n) / 4) * 4, fim = Math.min(...Object.values(cab.objetos).map((o) => o.P)), p = pilha(); p.poe(b.subarray(base, base + fim)); objetos(cab, p.poe); gravar(cab, p);
+  console.log('cena.bin', (p.off / 1e6).toFixed(2), 'MB, cômodos intactos;', Object.entries(cab.objetos).map(([k, o]) => k + ' ' + o.ni / 3).join(', '), 'triângulos');
 } else {
   const t0 = Date.now(), spp = +(process.argv[2] || 96), cenas = montar(), tarefas = [], res = {};
   cenas.forEach((c, ci) => c.partes.forEach((p, pi) => { const n = p.m.n; res[ci + ':' + pi] = new Float32Array(n * 15); for (let a = 0; a < n; a += 700) tarefas.push({ ci, pi, a, b: Math.min(n, a + 700) }); console.log(p.nome.padEnd(9), n, 'vértices', p.m.idx.length / 3, 'triângulos'); }));
@@ -105,9 +122,8 @@ if (!isMainThread) {
   // suaviza o ruído entre vizinhos da mesma face
   cenas.forEach((c, ci) => c.partes.forEach((p, pi) => { const L = res[ci + ':' + pi], m = p.m; for (let it = 0; it < 2; it++) { const S = new Float32Array(L.length), W = new Float32Array(m.n); const par = (a, b) => { const d = m.nor[a * 3] * m.nor[b * 3] + m.nor[a * 3 + 1] * m.nor[b * 3 + 1] + m.nor[a * 3 + 2] * m.nor[b * 3 + 2]; if (d < 0.8) return; W[a]++; W[b]++; for (let k = 0; k < 15; k++) { S[a * 15 + k] += L[b * 15 + k]; S[b * 15 + k] += L[a * 15 + k]; } }; for (let t = 0; t < m.idx.length; t += 3) { par(m.idx[t], m.idx[t + 1]); par(m.idx[t + 1], m.idx[t + 2]); par(m.idx[t + 2], m.idx[t]); } for (let v = 0; v < m.n; v++) if (W[v]) for (let k = 0; k < 15; k++) L[v * 15 + k] = L[v * 15 + k] * 0.6 + (S[v * 15 + k] / W[v]) * 0.4; } }));
 
-  const blocos = []; let off = 0; const poe = (ta) => { const b = Buffer.from(ta.buffer, ta.byteOffset, ta.byteLength), o = off; blocos.push(b); off += b.length; const r = (4 - (off % 4)) % 4; if (r) { blocos.push(Buffer.alloc(r)); off += r; } return o; };
-  const quant = (m) => { const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9]; for (let v = 0; v < m.n; v++) for (let a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], m.pos[v * 3 + a]); mx[a] = Math.max(mx[a], m.pos[v * 3 + a]); } const c = [0, 1, 2].map((a) => (mn[a] + mx[a]) / 2), esc = Math.max(...[0, 1, 2].map((a) => (mx[a] - mn[a]) / 2)) * 1.0001, P = new Int16Array(m.n * 4), N = new Int8Array(m.n * 4); for (let v = 0; v < m.n; v++) for (let a = 0; a < 3; a++) { P[v * 4 + a] = Math.round(((m.pos[v * 3 + a] - c[a]) / esc) * 32767); N[v * 4 + a] = Math.round(m.nor[v * 3 + a] * 127); } return { c, esc, P, N }; };
-  const u8 = (x) => Math.round(Math.min(1, Math.max(0, x)) * 255), cab = { salas: {}, objetos: {} };
+  const p0 = pilha(), poe = p0.poe;
+  const cab = { salas: {}, objetos: {} };
   cenas.forEach((c, ci) => c.partes.forEach((p, pi) => {
     const m = p.m, L = res[ci + ':' + pi], n = m.n, q = quant(m), U = new Int16Array(n * 2), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4), G = new Uint8Array(n * 16), mxs = [0, 0, 0, 0, 0];
     for (let g = 0; g < 5; g++) { const amostra = []; for (let v = 0; v < n; v++) amostra.push(Math.max(L[v * 15 + g * 3], L[v * 15 + g * 3 + 1], L[v * 15 + g * 3 + 2])); amostra.sort((a, b) => a - b); mxs[g] = Math.min(3, Math.max(1e-4, amostra[Math.floor(n * 0.9985)])); }
@@ -115,10 +131,6 @@ if (!isMainThread) {
     for (let v = 0; v < n; v++) { U[v * 2] = Math.max(-32768, Math.min(32767, Math.round(m.uv[v * 2] * 1024))); U[v * 2 + 1] = Math.max(-32768, Math.min(32767, Math.round(m.uv[v * 2 + 1] * 1024))); for (let a = 0; a < 3; a++) C[v * 4 + a] = u8(m.cor[v * 3 + a]); C[v * 4 + 3] = u8(m.mat[v * 4 + 1]); M[v * 4] = m.mat[v * 4]; M[v * 4 + 1] = u8(m.mat[v * 4 + 2]); M[v * 4 + 2] = m.mat[v * 4 + 3]; const e = (g, k) => u8(Math.sqrt(L[v * 15 + g * 3 + k] / mxs[g])); for (let g = 0; g < 4; g++) { for (let k = 0; k < 3; k++) G[v * 16 + g * 4 + k] = e(g, k); if (g < 3) G[v * 16 + g * 4 + 3] = e(4, g); } }
     cab.salas[p.nome] = { c: q.c, esc: q.esc, n, ni: m.idx.length, mxs, P: poe(q.P), N: poe(q.N), U: poe(U), C: poe(C), M: poe(M), G: poe(G), I: poe(Uint32Array.from(m.idx)) };
   }));
-  for (const [nome, f] of [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['gaveta', gaveta], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna]]) {
-    const m = new Malha(); f(m); const n = m.n, q = quant(m), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4); for (let v = 0; v < n; v++) { for (let a = 0; a < 3; a++) C[v * 4 + a] = u8(m.cor[v * 3 + a]); C[v * 4 + 3] = 255; M[v * 4] = m.mat[v * 4]; M[v * 4 + 1] = u8(m.mat[v * 4 + 1]); M[v * 4 + 2] = m.mat[v * 4 + 3]; }
-    cab.objetos[nome] = { c: q.c, esc: q.esc, n, ni: m.idx.length, i32: true, P: poe(q.P), N: poe(q.N), C: poe(C), M: poe(M), I: poe(Uint32Array.from(m.idx)) };
-  }
-  const j = Buffer.from(JSON.stringify(cab)), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync('dados/cena.bin', Buffer.concat([h, j, Buffer.alloc((4 - ((4 + j.length) % 4)) % 4), ...blocos]));
-  console.log(`\ncena.bin ${(off / 1e6).toFixed(2)} MB em ${((Date.now() - t0) / 1000).toFixed(0)} s (${spp} amostras)`, Object.fromEntries(Object.entries(cab.salas).map(([k, v]) => [k, v.mxs.map((x) => +x.toFixed(2)).join(' ')])));
+  objetos(cab, poe); gravar(cab, p0);
+  console.log(`\ncena.bin ${(p0.off / 1e6).toFixed(2)} MB em ${((Date.now() - t0) / 1000).toFixed(0)} s (${spp} amostras)`, Object.fromEntries(Object.entries(cab.salas).map(([k, v]) => [k, v.mxs.map((x) => +x.toFixed(2)).join(' ')])));
 }

@@ -83,6 +83,7 @@ export class Motor {
 
   _extras() {
     const { porta, gaveta, cadeira, helice, lanterna } = this.objetos, c = this.cena;
+    this.cabos = [this.objetos.cabo_solto, this.objetos.cabo_ligado]; for (const q of this.cabos) c.add(q); this.cabo(false, 1);
     this.gaveta = gaveta; if (gaveta) { gaveta.position.set(-0.92, 0.365, 2.846); c.add(gaveta); }
     this.porta = porta; porta.position.set(PORTA.x, 0, PORTA.z); porta.rotation.y = PORTA.aberta; c.add(porta);
     this.cadeira = cadeira; cadeira.position.set(0, ASSENTO, 0); cadeira.traverse((q) => q.layers.set(CAMADA.SO_CAMERA)); c.add(cadeira);
@@ -100,6 +101,9 @@ export class Motor {
     const co = new THREE.ConeGeometry(1.35, 5, 28, 1, true); co.translate(0, -2.5, 0); co.rotateX(Math.PI / 2); this.uFx = { uI: { value: 0 }, uTempo: this.u.uTempo };
     this.feixe = new THREE.Mesh(co, cru(SH.FEIXE_V, SH.FEIXE_F, this.uFx, { ...ad, side: THREE.DoubleSide, depthTest: true })); this.feixe.layers.set(CAMADA.SO_OLHO); this.feixe.frustumCulled = false; this.feixe.visible = false; c.add(this.feixe);
   }
+
+  // Cabo do nobreak: solto no chão ou na tomada. brilho = luzinha da tomada (estoura na faísca)
+  cabo(ligado, brilho) { const [a, b] = this.cabos; a.visible = !ligado; b.visible = ligado; (ligado ? b : a).malha.material.uniforms.uOlho.value = brilho; }
 
   mancha(raio) { const m = new THREE.Mesh((this._gm ||= new THREE.PlaneGeometry(1, 1)), cru(SH.MANCHA_V, SH.MANCHA_F, { uF: { value: 0.72 } }, { transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); m.rotation.x = -Math.PI / 2; m.scale.setScalar(raio * 2); m.visible = false; this.cena.add(m); return m; }
 
