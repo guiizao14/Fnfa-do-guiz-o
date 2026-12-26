@@ -131,7 +131,7 @@ test('porta: não desfaz o que o jogador acabou de fazer, e segurar vale por um 
 });
 
 test('nunca usar o PC esvazia a live e perde', () => { for (let n = 0; n < NOITES.length; n++) { let v = 0, vazia = 0; for (let s = 1; s <= 25; s++) { const { p } = jogar({ noite: n, seed: s * 131, reacao: 0.5, estilo: 'semPc' }); if (p.fim.tipo === 'vitoria') v++; if (p.fim.motivo === 'vazia') vazia++; } assert.equal(v, 0, `noite ${n + 1}: ${v} vitórias sem PC`); assert.ok(vazia > 0); } });
-test('sair do PC por pouco tempo não esvazia a live', () => { const p = new Partida({ noite: 2, niveis: { entregador: 0, lurker: 0, moderadora: 0, lag: 0 } }), e = entradaVazia(); for (let k = 0; k < 8; k++) { e.modo = 'quarto'; for (let i = 0; i < 15 * 30; i++) p.passo(1 / 30, e); e.modo = 'pc'; for (let i = 0; i < 5 * 30; i++) p.passo(1 / 30, e); } assert.equal(p.fim, null); assert.ok(p.publico > 0.9, String(p.publico)); });
+test('sair do PC por pouco tempo não esvazia a live', () => { const p = new Partida({ noite: 2, niveis: { entregador: 0, lurker: 0, moderadora: 0, lag: 0 } }), e = entradaVazia(); p.proxPedido = 1e9; /* pedido ignorado também tira viewers */ for (let k = 0; k < 8; k++) { e.modo = 'quarto'; for (let i = 0; i < 15 * 30; i++) p.passo(1 / 30, e); e.modo = 'pc'; for (let i = 0; i < 5 * 30; i++) p.passo(1 / 30, e); } assert.equal(p.fim, null); assert.ok(p.publico > 0.9, String(p.publico)); });
 
 test('BANIR responde mesmo com a Moderadora no quarto', () => {
   const p = new Partida({ noite: 3, rng: semente(4) }), e = entradaVazia(); for (const id of IDS) p.bichos[id].prox = 1e9; Object.assign(p.bichos.moderadora, { local: LOCAL.QUARTO, fase: 'aviso', t: 0, dur: 9 });

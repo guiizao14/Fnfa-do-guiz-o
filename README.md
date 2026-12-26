@@ -24,7 +24,7 @@ Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy f
 | E | porta, gaveta, PC e o que mais você achar, olhando para eles |
 | Clique no chat | escrever uma mensagem |
 | A / D | girar a cadeira |
-| Esc | pausar |
+| Esc | pausar e ajustar volume, sensibilidade e gráficos (apertar de novo não sai da pausa nem perde a noite) |
 
 No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 
