@@ -141,10 +141,10 @@ export class Partida {
       this.ultPedido = id; this.pedido = { id, t: 0, feito: 0, dur: lerp(24, 15, k) + PEDIDOS[id], seg: PEDIDOS[id], live: Math.floor(this.rng() * 3), abriu: false };
       this.emitir('pedido', { id, live: this.pedido.live, dur: this.pedido.dur });
     }
-    if (this.maldita && livre) {
+    if (this.maldita && e.banir && e.modo === 'pc') { const { id } = this.maldita; this.maldita = null; this.emitir('baniu', { id }); this._ganha(1, 'ban'); } // o botão responde sempre; só o relógio dela para com bicho no quarto
+    else if (this.maldita && livre) {
       const m = this.maldita; m.t += dt;
-      if (e.banir && e.modo === 'pc') { this.maldita = null; this.emitir('baniu', { id: m.id }); this._ganha(1, 'ban'); }
-      else if (m.t >= m.dur) { this.maldita = null; this._apressa(m.id, 9); this.emitir('malditaPegou', { id: m.id }); }
+      if (m.t >= m.dur) { this.maldita = null; this._apressa(m.id, 9); this.emitir('malditaPegou', { id: m.id }); }
     } else if (!this.maldita && livre && (this.proxMaldita -= dt) <= 0) {
       this.proxMaldita = lerp(24, 13, k) + this.rng() * 9; this.maldita = { id: this._algum(), t: 0, dur: lerp(10, 6.5, k) }; this.emitir('maldita', { id: this.maldita.id, dur: this.maldita.dur });
     }
