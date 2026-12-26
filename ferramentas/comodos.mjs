@@ -27,6 +27,11 @@ const tomada = (m, x, y, z, ry, dois = true) => m.dentro([T(x, y, z), RY(ry)], (
 const batente = (m, x0, x1, z, prof, h = 2.08) => { m.mt({ c: 0xd8d0c2, l: L.MADEIRA, r: 0.55, uv: 1.2, res: 0.1 }); for (const x of [x0 - 0.035, x1 + 0.035]) m.caixa(x, 0, z, 0.075, h + 0.07, prof, { r: 0.008 }); m.caixa((x0 + x1) / 2, h, z, x1 - x0 + 0.145, 0.075, prof, { r: 0.008 }); };
 const pano = (m, x, z, larg, y0, y1, amp, ondas, s, dir = 'z') => m.sup((u, v) => { const a = u * larg, y = y0 + (y1 - y0) * v, ab = 1 + 0.25 * (1 - v), w = sin(u * ondas * 2 * PI + s) * amp * ab + sin(u * ondas * 4.6 * PI + s * 3) * amp * 0.3 + fbm(u * 4 + s, v * 2, s) * 0.02; return dir === 'z' ? [x + w, y, z + a] : [x + a, y, z + w]; }, Math.round(ondas * 14), 22, { uvE: [larg * 3, (y1 - y0) * 3], vira: true });
 
+// Gaveta de cima do criado-mudo, com origem no centro da frente: desliza para -Z
+export function gaveta(m) {
+  m.mt({ c: 0x684830, l: L.MADEIRA, r: 0.45, uv: 1.4 }).caixa(0, -0.095, 0, 0.37, 0.19, 0.016, { r: 0.006 }); m.mt({ c: 0xb0a080, l: L.METAL, r: 0.3, m: 0.9 }).esfera(0, 0, -0.016, 0.011, { seg: 10 });
+  m.mt({ c: 0x4a3322, l: L.MADEIRA, r: 0.6, uv: 1.4 }).caixa(0, -0.085, 0.16, 0.33, 0.012, 0.31); for (const s of [-1, 1]) m.caixa(s * 0.16, -0.085, 0.16, 0.012, 0.14, 0.31); m.caixa(0, -0.085, 0.31, 0.33, 0.14, 0.012);
+}
 export function porta(m, w, h, cor, esp = 0.038) { // folha com 4 almofadas; dobradiça em x=0
   m.mt({ c: cor, l: L.MADEIRA, r: 0.5, uv: 1.1, res: 0.12 }).caixa(w / 2, 0.006, 0, w, h - 0.012, esp, { r: 0.005 });
   for (const s of [1, -1]) for (const [px, py, pw, ph] of [[0.27, 0.42, 0.27, 0.52], [0.73, 0.42, 0.27, 0.52], [0.27, 1.38, 0.27, 0.96], [0.73, 1.38, 0.27, 0.96]]) {
@@ -38,14 +43,14 @@ export function porta(m, w, h, cor, esp = 0.038) { // folha com 4 almofadas; dob
 }
 
 export function cadeira(m) { // cadeira gamer; origem no assento, encosto em +Z (atrás do jogador)
-  const pt = 0x17171c, vm = 0x8e1420;
+  const pt = 0x5b636b, vm = 0x49525a;
   m.mt({ c: pt, l: L.COURO, r: 0.45, uv: 3, res: 0.05 });
   m.almofada(0, -0.02, 0, 0.5, 0.12, 0.5, { amassa: 0.003 });
   for (const s of [-1, 1]) m.dentro([T(s * 0.255, 0.015, 0), RZ(s * -0.4)], (q) => q.almofada(0, 0, 0, 0.12, 0.13, 0.48, { amassa: 0.002, n: 10 }));
   m.dentro([T(0, 0.42, 0.27), RX(PI / 2 - 0.16)], (q) => {
     q.mt({ c: pt, l: L.COURO, r: 0.45, uv: 3 }).almofada(0, 0, 0, 0.44, 0.12, 0.86, { amassa: 0.003 });
     q.mt({ c: vm, l: L.COURO, r: 0.45, uv: 3 }); for (const s of [-1, 1]) { q.dentro([T(s * 0.225, 0.03, -0.06), RZ(s * 0.5)], (k) => k.almofada(0, 0, 0, 0.13, 0.11, 0.62, { amassa: 0.002, n: 10 })); q.dentro([T(s * 0.16, 0.02, -0.4)], (k) => k.almofada(0, 0, 0, 0.12, 0.09, 0.22, { amassa: 0.002, n: 8 })); }
-    q.mt({ c: 0x2a2a30, l: L.TECIDO, r: 0.8, uv: 4 }).almofada(0, 0.07, -0.33, 0.3, 0.08, 0.16, { amassa: 0.003, n: 10 });
+    q.mt({ c: 0x8d969e, l: L.TECIDO, r: 0.8, uv: 4 }).almofada(0, 0.07, -0.33, 0.3, 0.08, 0.16, { amassa: 0.003, n: 10 });
   });
   m.mt({ c: 0x202024, r: 0.5, res: 0.1 });
   for (const s of [-1, 1]) { m.caixa(s * 0.33, 0.17, -0.02, 0.09, 0.03, 0.27, { r: 0.014 }); m.caixa(s * 0.33, -0.06, 0.02, 0.035, 0.24, 0.06, { r: 0.008 }); }
@@ -66,13 +71,15 @@ function planta(m, x, y, z, s, seed, zMin = -99) {
   const R = rng(seed); m.mt({ c: 0x8a4a30, l: L.REBOCO, r: 0.85, uv: 3 }).torno(x, y, z, [[0, 0], [0.09 * s, 0], [0.13 * s, 0.2 * s], [0.14 * s, 0.2 * s], [0.14 * s, 0.23 * s], [0.12 * s, 0.23 * s], [0.115 * s, 0.2 * s], [0, 0.2 * s]], 16);
   for (let i = 0; i < 15; i++) { const a = R() * 2 * PI, inc = 0.25 + R() * 0.75, c = (0.35 + R() * 0.45) * s, w = 0.045 * s; m.mt({ c: [0.1 + R() * 0.1, 0.24 + R() * 0.16, 0.1], r: 0.45 }); for (const vira of [false, true]) m.sup((u, v) => { const d = v * c, h = d * cos(inc * v), o = d * sin(inc * v * 1.2), l = (u - 0.5) * w * 2 * sin(PI * min(1, v * 0.92 + 0.08)), y2 = y + 0.2 * s + h - (abs(u - 0.5) * 0.03 - v * v * v * 0.08) * s; return [x + cos(a) * o - sin(a) * l, y2, max(zMin, z + sin(a) * o + cos(a) * l)]; }, 2, 7, { vira }); }
 }
+// Xadrez cinza e azul pintado nos vértices da colcha
+function xadrez(m, v0) { for (let v = v0; v < m.n; v++) { const x = m.pos[v * 3], z = m.pos[v * 3 + 2], f = (q, l) => { const k = (((q / l) % 1) + 1) % 1; return k < 0.36 ? 1 : 0; }, a = f(x + 0.03, 0.25) + f(z, 0.25), g = [1, 0.5, 0.24][a]; for (let k = 0; k < 3; k++) m.cor[v * 3 + k] *= g * [0.92, 0.96, 1.08][k]; } }
 function colcha(m, x0, x1, z0, z1, y, cai, cor, s = 1, l = L.TECIDO) { // cobertor amassado com queda nas laterais
   m.mt({ c: cor, l, r: 0.95, uv: 1 });
   m.sup((u, v) => { const larg = x1 - x0 + cai * 2, a = u * larg - cai, z = z0 + (z1 - z0) * v; let x = x0 + a, yy = y; const f = a < 0 ? -a : a > x1 - x0 ? a - (x1 - x0) : 0; if (f > 0) { x = a < 0 ? x0 - 0.02 - 0.02 * sin(z * 15 + s) : x1 + 0.02 + 0.02 * sin(z * 15 + s); yy = y - f; } const am = f > 0 ? 0.2 : 1; return [x, yy + am * (fbm(x * 3.2 + s, z * 3.2, s) * 0.09 + abs(fbm(x * 5 + s, z * 4, 4)) * 0.05 + 0.012), z]; }, 46, 44, { vira: true, uvE: [6, 7] });
 }
 
 export function quarto(enf) {
-  const m = new Malha(), X = 2.3, Z0 = -1.5, Z1 = 3.3, H = 2.65, PAR = 0xb7aea2;
+  const m = new Malha(), X = 2.3, Z0 = -1.5, Z1 = 3.3, H = 2.65, PAR = 0xa9ad9c;
   // piso, teto, paredes
   m.mt({ c: 0xb0855c, l: L.PISO, r: 0.36, uv: 0.75, res: 0.055 }).plano([-X, 0, Z1], [2 * X, 0, 0], [0, 0, Z0 - Z1]);
   m.mt({ c: 0xcfc9c0, l: L.REBOCO, r: 0.95, uv: 0.7, res: 0.12 }).plano([-X, H, Z0], [2 * X, 0, 0], [0, 0, Z1 - Z0]);
@@ -143,12 +150,12 @@ export function quarto(enf) {
   m.dentro([T(1.735, 0.03, 1.87), RY(-PI / 2 + 0.62)], (q) => { q.mt({ c: gr, l: L.MADEIRA, r: 0.5, uv: 1, res: 0.08 }).caixa(-0.335, 0, 0, 0.66, 2.1, 0.024); q.caixa(-0.335, 0.08, 0.012, 0.52, 1.94, 0.012, { r: 0.005 }); q.mt({ c: 0xa09888, l: L.METAL, r: 0.3, m: 0.9 }).caixa(-0.6, 1.0, 0.03, 0.014, 0.16, 0.02); });
   m.mt({ c: 0x6a5238, l: L.PANO, r: 0.9, uv: 2 }).caixa(2.0, 2.175, 0.95, 0.42, 0.25, 0.5, { r: 0.01 }); m.mt({ c: 0x50586a, l: L.TECIDO, r: 0.9, uv: 2 }).caixa(2.0, 2.175, 1.52, 0.4, 0.2, 0.42, { r: 0.05 });
 
-  // cama com colcha azul-marinho
-  m.mt({ c: 0x5a3d28, l: L.MADEIRA, r: 0.5, uv: 1.1, res: 0.08 }).caixa(-1.75, 0.1, 2.28, 1.04, 0.24, 1.94, { r: 0.01 }); m.caixa(-1.75, 0, 3.26, 1.08, 1.02, 0.05, { r: 0.012 }); m.caixa(-1.75, 0, 1.3, 1.08, 0.5, 0.045, { r: 0.012 }); for (const x of [-2.24, -1.26]) for (const z of [1.36, 3.18]) m.caixa(x, 0, z, 0.06, 0.12, 0.06);
-  m.mt({ c: 0xc8c4bc, l: L.TECIDO, r: 0.95, uv: 3, res: 0.07 }).caixa(-1.75, 0.34, 2.28, 0.98, 0.2, 1.88, { r: 0.05 }); colcha(m, -2.25, -1.25, 1.36, 2.72, 0.55, 0.26, 0x1c2542, 2);
-  m.mt({ c: 0x232d50, l: L.TECIDO, r: 0.95, uv: 3 }).almofada(-1.98, 0.63, 2.98, 0.48, 0.2, 0.36, { seed: 2, amassa: 0.018 }); m.mt({ c: 0xb9b6b0, l: L.TECIDO, r: 0.95, uv: 3 }); m.dentro([T(-1.52, 0.65, 2.96), RX(-0.25), RY(0.15)], (q) => q.almofada(0, 0, 0, 0.48, 0.19, 0.36, { seed: 5, amassa: 0.018 }));
+  // cama de madeira clara com colcha xadrez
+  m.mt({ c: 0x9a6a3c, l: L.MADEIRA, r: 0.5, uv: 1.1, res: 0.08 }).caixa(-1.75, 0.1, 2.28, 1.04, 0.24, 1.94, { r: 0.01 }); m.caixa(-1.75, 0, 3.26, 1.08, 1.02, 0.05, { r: 0.012 }); m.caixa(-1.75, 0, 1.3, 1.08, 0.5, 0.045, { r: 0.012 }); for (const x of [-2.24, -1.26]) for (const z of [1.36, 3.18]) m.caixa(x, 0, z, 0.06, 0.12, 0.06);
+  const v0 = m.n; m.mt({ c: 0xc8c4bc, l: L.TECIDO, r: 0.95, uv: 3, res: 0.07 }).caixa(-1.75, 0.34, 2.28, 0.98, 0.2, 1.88, { r: 0.05 }); colcha(m, -2.25, -1.25, 1.36, 2.72, 0.55, 0.26, 0x8f929c, 2); xadrez(m, v0);
+  m.mt({ c: 0x5d6270, l: L.TECIDO, r: 0.95, uv: 3 }).almofada(-1.98, 0.63, 2.98, 0.48, 0.2, 0.36, { seed: 2, amassa: 0.018 }); m.mt({ c: 0x7d828e, l: L.TECIDO, r: 0.95, uv: 3 }); m.dentro([T(-1.52, 0.65, 2.96), RX(-0.25), RY(0.15)], (q) => q.almofada(0, 0, 0, 0.48, 0.19, 0.36, { seed: 5, amassa: 0.018 }));
   // criado-mudo e abajur
-  m.mt({ c: 0x5a3d28, l: L.MADEIRA, r: 0.5, uv: 1.4, res: 0.06 }).caixa(-0.92, 0, 3.05, 0.42, 0.5, 0.4, { r: 0.008 }); for (const y of [0.05, 0.27]) { m.mt({ c: 0x684830, l: L.MADEIRA, r: 0.45, uv: 1.4 }).caixa(-0.92, y, 2.846, 0.37, 0.19, 0.016, { r: 0.006 }); m.mt({ c: 0xb0a080, l: L.METAL, r: 0.3, m: 0.9 }).esfera(-0.92, y + 0.095, 2.83, 0.011, { seg: 10 }); }
+  m.mt({ c: 0x5a3d28, l: L.MADEIRA, r: 0.5, uv: 1.4, res: 0.06 }).caixa(-0.92, 0, 3.05, 0.42, 0.5, 0.4, { r: 0.008 }); for (const y of [0.05]) { m.mt({ c: 0x684830, l: L.MADEIRA, r: 0.45, uv: 1.4 }).caixa(-0.92, y, 2.846, 0.37, 0.19, 0.016, { r: 0.006 }); m.mt({ c: 0xb0a080, l: L.METAL, r: 0.3, m: 0.9 }).esfera(-0.92, y + 0.095, 2.83, 0.011, { seg: 10 }); }
   m.mt({ c: 0x3a5a6a, r: 0.25 }).torno(-0.92, 0.5, 3.08, [[0, 0], [0.06, 0], [0.065, 0.01], [0.035, 0.03], [0.055, 0.1], [0.045, 0.16], [0.012, 0.2], [0.01, 0.25], [0, 0.25]], 22);
   m.mt({ c: [1, 0.72, 0.42], l: L.TECIDO, uv: 6, em: 3, r: 0.9, fan: 1, res: 0.05 }).torno(-0.92, 0.7, 3.08, [[0.145, 0], [0.1, 0.19]], 26); m.torno(-0.92, 0.7, 3.08, [[0.098, 0.19], [0.143, 0]], 26);
   livros(m, -1.02, 0.5, 2.96, 0.06, 4, 0.13); m.mt({ c: 0x101014, r: 0.3 }).caixa(-0.8, 0.5, 2.93, 0.13, 0.06, 0.05, { r: 0.008 });

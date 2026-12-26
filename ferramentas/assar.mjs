@@ -4,7 +4,7 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { Malha, rng } from './malha.mjs';
-import { quarto, corredor, salaVovo, quartoMari, porta, cadeira, helice, lanterna } from './comodos.mjs';
+import { quarto, corredor, salaVovo, quartoMari, porta, gaveta, cadeira, helice, lanterna } from './comodos.mjs';
 
 const enf = JSON.parse(readFileSync('.cache/enfeites.json', 'utf8'));
 const montar = () => { const q = quarto(enf), c = corredor(), v = salaVovo(enf), k = quartoMari(enf); return [{ nome: 'predio', partes: [q, c], luzes: q.luzes }, { nome: 'vovo', partes: [v], luzes: v.luzes }, { nome: 'mari', partes: [k], luzes: k.luzes }]; };
@@ -115,7 +115,7 @@ if (!isMainThread) {
     for (let v = 0; v < n; v++) { U[v * 2] = Math.max(-32768, Math.min(32767, Math.round(m.uv[v * 2] * 1024))); U[v * 2 + 1] = Math.max(-32768, Math.min(32767, Math.round(m.uv[v * 2 + 1] * 1024))); for (let a = 0; a < 3; a++) C[v * 4 + a] = u8(m.cor[v * 3 + a]); C[v * 4 + 3] = u8(m.mat[v * 4 + 1]); M[v * 4] = m.mat[v * 4]; M[v * 4 + 1] = u8(m.mat[v * 4 + 2]); M[v * 4 + 2] = m.mat[v * 4 + 3]; const e = (g, k) => u8(Math.sqrt(L[v * 15 + g * 3 + k] / mxs[g])); for (let g = 0; g < 4; g++) { for (let k = 0; k < 3; k++) G[v * 16 + g * 4 + k] = e(g, k); if (g < 3) G[v * 16 + g * 4 + 3] = e(4, g); } }
     cab.salas[p.nome] = { c: q.c, esc: q.esc, n, ni: m.idx.length, mxs, P: poe(q.P), N: poe(q.N), U: poe(U), C: poe(C), M: poe(M), G: poe(G), I: poe(Uint32Array.from(m.idx)) };
   }));
-  for (const [nome, f] of [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna]]) {
+  for (const [nome, f] of [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['gaveta', gaveta], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna]]) {
     const m = new Malha(); f(m); const n = m.n, q = quant(m), C = new Uint8Array(n * 4), M = new Uint8Array(n * 4); for (let v = 0; v < n; v++) { for (let a = 0; a < 3; a++) C[v * 4 + a] = u8(m.cor[v * 3 + a]); C[v * 4 + 3] = 255; M[v * 4] = m.mat[v * 4]; M[v * 4 + 1] = u8(m.mat[v * 4 + 1]); M[v * 4 + 2] = m.mat[v * 4 + 3]; }
     cab.objetos[nome] = { c: q.c, esc: q.esc, n, ni: m.idx.length, i32: true, P: poe(q.P), N: poe(q.N), C: poe(C), M: poe(M), I: poe(Uint32Array.from(m.idx)) };
   }

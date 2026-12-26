@@ -6,6 +6,8 @@ import { clamp } from './regras.js';
 const L = 1280, A = 720, E = 1.5;
 const F = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', FM = 'Consolas, "Cascadia Mono", monospace';
 export const RET = { grade: [[14, 48, 462, 260], [484, 48, 462, 260], [14, 316, 462, 260], [484, 316, 462, 260]], aberta: [14, 48, 932, 528], chat: [960, 48, 306, 528], info: [0, 584, 1280, 136], alerta: [240, 70, 480, 150], fecha: [890, 56, 48, 28] };
+const CAIXA = [968, 492, 290, 33]; // onde se digita no chat
+const BANIR = [968, 446, 290, 90]; // mensagem amaldiçoada, no pé do chat
 const norm = (r) => new THREE.Vector4(r[0] / L, r[1] / A, r[2] / L, r[3] / A);
 const dentro = (r, x, y) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
 
@@ -25,7 +27,7 @@ export class PC {
     this.cheias = this._cheias(); u.uCheia.value = this.cheias.azul; this.zerar(); this._ui(); this._chat(); this._info({}); this._alerta({ n: 'pudim_br', v: 5, t: 'salve' });
     for (const t of [this.ui.t, this.chat.t, this.info.t, this.al.t, ...Object.values(this.cheias)]) motor.subir(t);
   }
-  zerar() { this.aberta = -1; this.msgs = []; this.cur = [0.42, 0.5]; this.alT = 0; this.alDur = 0; this.trava = [0, 0, 0, 0]; this.travaFixa = 0; this.bugT = 0; this.bugF = 0; this.cheiaT = 0; this.view = 530; this.vendo = 530; this.pico = 530; this.total = 0; this.subs = 15; this.pInfo = 0; this.pChat = 0; this.sujoChat = true; this.sobre = -2; this.u.uAlOn.value = 0; this.u.uCheiaMix.value.set(0, 0); this.u.uBug.value = 0; this.u.uAberta.value.x = -1; this._ui(); }
+  zerar() { this.aberta = -1; this.msgs = []; this.cur = [0.42, 0.5]; this.alT = 0; this.alDur = 0; this.trava = [0, 0, 0, 0]; this.travaFixa = 0; this.bugT = 0; this.bugF = 0; this.cheiaT = 0; this.view = 530; this.vendo = 530; this.pico = 530; this.total = 0; this.mal = null; this.baniu = false; this.ped = null; this.digita = null; this.pInfo = 0; this.pChat = 0; this.sujoChat = true; this.sobre = -2; this.u.uAlOn.value = 0; this.u.uCheiaMix.value.set(0, 0); this.u.uBug.value = 0; this.u.uAberta.value.x = -1; this._ui(); }
 
   _ui() {
     const { g } = this.ui; g.clearRect(0, 0, L, A); g.fillStyle = '#0e0c16'; g.fillRect(0, 0, L, A); g.fillStyle = '#17142a'; g.fillRect(0, 0, L, 38);
@@ -39,7 +41,7 @@ export class PC {
   }
   _chat() {
     const { g } = this.chat; g.fillStyle = '#13111f'; g.fillRect(0, 0, 306, 528); g.fillStyle = '#1b1830'; g.fillRect(0, 0, 306, 30); const f = this.aberta >= 0 ? CANAIS[this.aberta] : null; tx(g, f ? 'CHAT · ' + f.nome : 'CHAT · TODOS OS CANAIS', 153, 20, `700 12px ${F}`, '#cfc6ee', 'center');
-    let y = 482; const ms = this.msgs.filter((m) => !f || m.l === this.aberta || m.sis); g.save(); g.beginPath(); g.rect(0, 32, 306, 460); g.clip();
+    const mal = this.mal; let y = mal ? 392 : 482; const ms = this.msgs.filter((m) => !f || m.l === this.aberta || m.sis); g.save(); g.beginPath(); g.rect(0, 32, 306, 460); g.clip();
     for (let i = ms.length - 1; i >= 0 && y > 20; i--) {
       const m = ms[i], c = CANAIS[m.l], pre = m.sis ? '' : m.q.n + ': ', tag = f || m.sis ? 0 : 1; g.font = `700 13px ${F}`; let x0 = 10; const wt = tag ? g.measureText(c.tag).width * 0.74 + 12 : 0, wn = g.measureText(pre).width + (m.q?.s ? 15 : 0); g.font = `13px ${F}`; const pal = m.t.split(' '), ls = []; let l = '', larg = 286 - wt - wn;
       for (const p of pal) { const t = l ? l + ' ' + p : p; if (g.measureText(t).width > larg && l) { ls.push(l); l = p; larg = 286; } else l = t; } ls.push(l); y -= ls.length * 17 + 4; let yy = y + 15;
@@ -47,16 +49,17 @@ export class PC {
       if (tag) { cx(g, x0, yy - 11, wt - 5, 14, 3, c.cor + '38'); tx(g, c.tag, x0 + 4, yy - 0.5, `700 9.5px ${F}`, c.cor); x0 += wt; } if (m.q?.s) { cx(g, x0, yy - 10, 11, 11, 2.5, '#8b4dff'); tx(g, '★', x0 + 1.6, yy - 1, `9px ${F}`, '#fff'); x0 += 15; }
       if (!m.sis) { tx(g, pre, x0, yy, `700 13px ${F}`, m.q.c); x0 = 10 + wt + wn; } ls.forEach((s, k) => { tx(g, s, k ? 10 : x0, yy, `${m.apagada || m.sis ? 'italic ' : ''}13px ${F}`, m.apagada ? '#5fae83' : m.sis ? '#ffb3d0' : '#e9e6f5'); yy += 17; });
     }
-    g.restore(); cx(g, 8, 496, 290, 25, 6, '#231f38'); tx(g, 'Enviar mensagem', 18, 513, `12px ${F}`, '#6f6890'); this.chat.t.needsUpdate = true;
+    g.restore(); if (mal) { const b = Math.floor(performance.now() / 260) % 2; cx(g, 8, 398, 290, 90, 7, b ? '#5a0414' : '#38030e'); g.strokeStyle = '#ff2040'; g.lineWidth = 2; g.strokeRect(9, 399, 288, 88); tx(g, mal.n, 18, 418, `700 13px ${F}`, '#ff5a70'); tx(g, mal.t, 18, 438, `700 14px ${F}`, '#fff', 'left', 270); cx(g, 18, 450, 270, 28, 6, this.sobre === 20 ? '#ff4a62' : '#c01830'); tx(g, 'BANIR', 153, 470, `800 15px ${F}`, '#fff', 'center'); g.fillStyle = '#ff2040'; g.fillRect(9, 484, 288 * clamp(1 - mal.k), 4); }
+    cx(g, 8, 496, 290, 25, 6, '#231f38'); const dg = this.digita; if (dg !== null) { g.strokeStyle = '#a56bff'; g.lineWidth = 2; g.strokeRect(9, 497, 288, 23); } tx(g, dg === null ? 'Enviar mensagem' : dg + '|', 18, 513, `${dg === null ? 12 : 13}px ${F}`, dg === null ? '#6f6890' : '#fff', 'left', 270); this.chat.t.needsUpdate = true;
   }
   _info(d) {
     const { g } = this.info, Y = -584, bat = Math.ceil(d.bateria ?? 100), baixa = bat <= 20, pisca = Math.floor(performance.now() / 420) % 2 === 0; g.fillStyle = '#0e0c16'; g.fillRect(0, 0, L, 136);
     cx(g, 14, 588 + Y, 610, 86, 8, '#16132400'); cx(g, 14, 588 + Y, 302, 86, 8, baixa && pisca ? '#4a0d18' : '#17142a'); tx(g, 'NOBREAK · BATERIA DO PC', 28, 608 + Y, `700 11px ${F}`, '#9a92ba');
     const cor = bat > 50 ? '#5affa0' : bat > 20 ? '#ffc94a' : '#ff3b52'; g.strokeStyle = '#4a4368'; g.lineWidth = 2; g.strokeRect(28, 618 + Y, 172, 26); g.fillStyle = '#4a4368'; g.fillRect(201, 626 + Y, 5, 10); g.fillStyle = cor; for (let i = 0; i < 20; i++) if (i < bat / 5) g.fillRect(31 + i * 8.35, 621 + Y, 6.6, 20); tx(g, bat + '%', 216, 641 + Y, `800 26px ${FM}`, cor);
     if (baixa) tx(g, pisca ? '● A LUZ DA CASA VAI CAIR' : '○ A LUZ DA CASA VAI CAIR', 28, 664 + Y, `800 13px ${F}`, '#ff5068'); else tx(g, 'GASTO ' + '▮'.repeat(clamp(Math.ceil((d.gasto ?? 0) * 2.6), d.gasto > 0 ? 1 : 0, 6)) + (d.gasto < 0 ? 'recarregando ⚡' : ''), 28, 664 + Y, `700 11px ${F}`, d.gasto < 0 ? '#5affa0' : '#9a92ba');
-    cx(g, 326, 588 + Y, 302, 86, 8, '#17142a'); tx(g, 'SUA LIVE', 340, 608 + Y, `700 11px ${F}`, '#9a92ba'); g.fillStyle = '#ff4060'; g.beginPath(); g.arc(346, 632 + Y, 5, 0, 7); g.fill(); tx(g, Math.round(this.vendo).toLocaleString('pt-BR'), 358, 640 + Y, `800 24px ${FM}`, '#ff8a9a'); tx(g, 'assistindo', 358, 658 + Y, `11px ${F}`, '#8d86a8'); tx(g, `META DE SUBS  ${this.subs}/40`, 470, 628 + Y, `700 11px ${F}`, '#cfc6ee'); cx(g, 470, 635 + Y, 144, 10, 5, '#2b2542'); cx(g, 470, 635 + Y, 144 * clamp(this.subs / 40), 10, 5, '#8b4dff'); tx(g, 'donates hoje: R$ ' + this.total.toFixed(2).replace('.', ','), 470, 662 + Y, `11px ${F}`, '#8d86a8');
-    cx(g, 638, 588 + Y, 308, 86, 8, '#17142a'); tx(g, 'BLOCO DE NOTAS', 652, 608 + Y, `700 11px ${F}`, '#9a92ba'); ['passos no corredor = fecha a porta', 'olhos no escuro = lanterna na cara', 'mulher cantando = fecha os olhos', 'tudo travou = NÃO SE MEXE'].forEach((s, i) => tx(g, s, 652, 624 + i * 14.5 + Y, `12px ${FM}`, '#d9d2ee'));
-    cx(g, 960, 588 + Y, 306, 86, 8, '#17142a'); tx(g, d.hora ?? '00:00', 1113, 640 + Y, `800 40px ${FM}`, '#efeaff', 'center'); tx(g, 'a live acaba às 06:00', 1113, 662 + Y, `11px ${F}`, '#8d86a8', 'center');
+    cx(g, 326, 588 + Y, 302, 86, 8, '#17142a'); tx(g, 'SUA LIVE', 340, 608 + Y, `700 11px ${F}`, '#9a92ba'); g.fillStyle = '#ff4060'; g.beginPath(); g.arc(346, 632 + Y, 5, 0, 7); g.fill(); tx(g, Math.round(this.vendo).toLocaleString('pt-BR'), 358, 640 + Y, `800 24px ${FM}`, '#ff8a9a'); tx(g, 'assistindo', 358, 658 + Y, `11px ${F}`, '#8d86a8'); const sb = d.subs ?? 0, mt = d.meta ?? 10; tx(g, `META DE SUBS  ${sb}/${mt}`, 470, 628 + Y, `700 11px ${F}`, sb >= mt ? '#5affa0' : '#cfc6ee'); cx(g, 470, 635 + Y, 144, 10, 5, '#2b2542'); cx(g, 470, 635 + Y, Math.max(5, 144 * clamp(sb / mt)), 10, 5, sb >= mt ? '#5affa0' : '#8b4dff'); tx(g, 'donates hoje: R$ ' + this.total.toFixed(2).replace('.', ','), 470, 662 + Y, `11px ${F}`, '#8d86a8');
+    if (this.ped) { const q = this.ped, ur = q.k > 0.65 && pisca; cx(g, 638, 588 + Y, 308, 86, 8, ur ? '#4a2a08' : '#2c1c52'); tx(g, 'PEDIDO DO CHAT  +3 SUBS', 652, 608 + Y, `700 11px ${F}`, '#ffd166'); tx(g, q.txt, 652, 634 + Y, `800 17px ${F}`, '#fff', 'left', 282); cx(g, 652, 648 + Y, 280, 8, 4, '#17142a'); cx(g, 652, 648 + Y, Math.max(8, 280 * clamp(1 - q.k)), 8, 4, ur ? '#ff5068' : '#ffd166'); if (q.f > 0) cx(g, 652, 660 + Y, Math.max(6, 280 * clamp(q.f)), 6, 3, '#5affa0'); } else { cx(g, 638, 588 + Y, 308, 86, 8, '#17142a'); tx(g, 'BLOCO DE NOTAS', 652, 608 + Y, `700 11px ${F}`, '#9a92ba'); ['passos no corredor = fecha a porta', 'olhos no escuro = lanterna na cara', 'mulher cantando = fecha os olhos', 'tudo travou = NÃO SE MEXE'].forEach((s, i) => tx(g, s, 652, 624 + i * 14.5 + Y, `12px ${FM}`, '#d9d2ee')); }
+    cx(g, 960, 588 + Y, 306, 86, 8, '#17142a'); tx(g, d.hora ?? '00:00', 1113, 640 + Y, `800 40px ${FM}`, d.extra && pisca ? '#ff5068' : '#efeaff', 'center'); tx(g, d.extra ? 'sem bater a meta, não amanhece' : 'a live acaba às 06:00', 1113, 662 + Y, `11px ${F}`, '#8d86a8', 'center');
     g.fillStyle = '#110f1c'; g.fillRect(0, 684 + Y, L, 36); cx(g, 12, 690 + Y, 24, 24, 6, '#8b4dff'); tx(g, 'Z', 24, 708 + Y, `800 16px ${F}`, '#fff', 'center'); ['#ff7ab8', '#5ac8ff', '#ffd166'].forEach((c, i) => cx(g, 48 + i * 32, 691 + Y, 22, 22, 5, c + '99')); tx(g, 'botão direito ou Q: sair do PC', 1262, 707 + Y, `12px ${F}`, '#7c7598', 'right'); this.info.t.needsUpdate = true;
   }
   _alerta(d) {
@@ -76,13 +79,13 @@ export class PC {
   diz(m) { if (!m) return; this.msgs.push(m); if (this.msgs.length > 60) this.msgs.splice(0, 20); this.sujoChat = true; }
   sistema(t, cor) { this.diz({ sis: true, l: 3, t, cor }); }
   apagarChat() { for (const m of this.msgs) if (!m.sis) { m.t = '<mensagem apagada pela moderadora>'; m.apagada = true; } this.sujoChat = true; }
-  donate(d) { this._alerta(d); this.alT = 0; this.alDur = 5.2; this.alMau = d.mau; this.total += d.mau ? 0 : d.v; if (!d.mau && Math.random() < 0.4) this.subs = Math.min(40, this.subs + 1); this.diz({ sis: true, l: 3, t: `${d.n} mandou R$ ${d.v.toFixed(2).replace('.', ',')}: ${d.t}`, cor: d.mau ? '#4a0814' : '#2c1c52' }); }
+  donate(d) { this._alerta(d); this.alT = 0; this.alDur = 5.2; this.alMau = d.mau; this.total += d.mau ? 0 : d.v; this.diz({ sis: true, l: 3, t: `${d.n} mandou R$ ${d.v.toFixed(2).replace('.', ',')}: ${d.t}`, cor: d.mau ? '#4a0814' : '#2c1c52' }); }
   bug(f = 0.6, dur = 0.5) { this.bugF = Math.max(this.bugF, f); this.bugT = Math.max(this.bugT, dur); }
   cheia(nome, dur) { this.u.uCheia.value = this.cheias[nome]; this.cheiaT = dur; this.cheiaN = nome; }
   travar(i, f = 1) { if (i >= 0) this.trava[i] = Math.max(this.trava[i], f); }
   abrir(i) { if (i === this.aberta) i = -1; this.aberta = i; this.u.uAberta.value.x = i; this.m.proxLive = 0; this._ui(); this.sujoChat = true; }
-  alvo() { const x = this.cur[0] * L, y = this.cur[1] * A; if (this.aberta < 0) return RET.grade.findIndex((r) => dentro(r, x, y)); return dentro(RET.fecha, x, y) || dentro(RET.aberta, x, y) ? 9 : -1; }
-  clicar() { const a = this.alvo(); if (a === 9) { this.abrir(-1); return true; } if (a >= 0) { this.abrir(a); return true; } return false; }
+  alvo() { const x = this.cur[0] * L, y = this.cur[1] * A; if (this.mal && dentro(BANIR, x, y)) return 20; if (dentro(CAIXA, x, y)) return 21; if (this.aberta < 0) return RET.grade.findIndex((r) => dentro(r, x, y)); return dentro(RET.fecha, x, y) || dentro(RET.aberta, x, y) ? 9 : -1; }
+  clicar() { const a = this.alvo(); if (a === 20) { this.baniu = true; return true; } if (a === 21) { this.digita ??= ''; this.sujoChat = true; return true; } if (this.digita !== null) { this.digita = null; this.sujoChat = true; } if (a === 9) { this.abrir(-1); return true; } if (a >= 0) { this.abrir(a); return true; } return false; }
 
   atualizar(dt, { noPc, partida, horaTxt, lag = 0, reduz = false }) {
     const u = this.u, ag = performance.now(); u.uPerto.value = noPc ? 1 : 0; u.uCursor.value.set(this.cur[0], this.cur[1], noPc ? 1 : 0);
@@ -93,6 +96,7 @@ export class PC {
     if (this.alDur > 0) { this.alT += dt; const k = this.alT; u.uAlOn.value = clamp(k * 5) * clamp((this.alDur - k) * 3); if (k > this.alDur) { this.alDur = 0; u.uAlOn.value = 0; } }
     this.view = Math.max(12, this.view + (Math.random() - 0.44) * dt * 26); this.vendo = partida ? this.view * (0.004 + 0.996 * partida.publico) : this.view; this.pico = Math.max(this.pico, this.vendo);
     // no máximo um envio de textura por quadro
-    if (this.sujoChat && ag > this.pChat) { this.pChat = ag + 260; this.sujoChat = false; this._chat(); } else if (ag > this.pInfo) { const b = partida?.bateria ?? 100; this.pInfo = ag + (b <= 20 ? 420 : 1000); this._info({ bateria: b, gasto: partida?.gasto, hora: horaTxt }); }
+    const mal = partida?.maldita, q = partida?.pedido; if (this.mal) { if (mal) this.mal.k = mal.t / mal.dur; else this.mal = null; this.sujoChat = true; } if (this.ped) { if (q) { this.ped.k = q.t / q.dur; this.ped.f = q.seg ? q.feito / q.seg : 0; this.pInfo = Math.min(this.pInfo, this.pInfoU + 200); } else { this.ped = null; this.pInfo = 0; } }
+    if (this.sujoChat && ag > this.pChat) { this.pChat = ag + 260; this.sujoChat = false; this._chat(); } else if (ag > this.pInfo) { const b = partida?.bateria ?? 100; this.pInfo = ag + (b <= 20 ? 420 : 1000); this.pInfoU = ag; this._info({ bateria: b, gasto: partida?.gasto, hora: horaTxt, subs: partida?.subs, meta: partida?.meta, extra: partida?.extra }); }
   }
 }

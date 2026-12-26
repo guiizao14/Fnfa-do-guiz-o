@@ -79,7 +79,8 @@ export class Motor {
   }
 
   _extras() {
-    const { porta, cadeira, helice, lanterna } = this.objetos, c = this.cena;
+    const { porta, gaveta, cadeira, helice, lanterna } = this.objetos, c = this.cena;
+    this.gaveta = gaveta; if (gaveta) { gaveta.position.set(-0.92, 0.365, 2.846); c.add(gaveta); }
     this.porta = porta; porta.position.set(PORTA.x, 0, PORTA.z); porta.rotation.y = PORTA.aberta; c.add(porta);
     this.cadeira = cadeira; cadeira.position.set(0, ASSENTO, 0); cadeira.traverse((q) => q.layers.set(CAMADA.SO_CAMERA)); c.add(cadeira);
     const v = new THREE.Group(); v.position.set(...VENTILADOR.p); v.rotation.y = VENTILADOR.ry; v.add(helice); this.helice = helice; helice.position.z = 0.012; c.add(v);

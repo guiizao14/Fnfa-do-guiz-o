@@ -1,6 +1,6 @@
 # ZETTI: A ÚLTIMA LIVE
 
-Jogo de terror 3D para navegador, no estilo dos jogos de sobreviver à noite vigiando câmeras. Você é o **zetti**, ao vivo no quarto, da meia-noite às 6h. No PC você acompanha 4 lives (uma é a sua). Fora dele, precisa se virar com o que entrar pela porta.
+Jogo de terror 3D para navegador, no estilo dos jogos de sobreviver à noite vigiando câmeras. Você é o **zetti**, ao vivo no quarto, da meia-noite às 6h. No PC você acompanha 4 lives (uma é a sua). Fora dele, precisa se virar com o que entrar pela porta. Para a noite acabar, é preciso **bater a meta de subs**.
 
 ![Menu](capturas/menu.jpg)
 
@@ -8,7 +8,7 @@ Jogo de terror 3D para navegador, no estilo dos jogos de sobreviver à noite vig
 
 Baixe o [`index.html`](index.html) e abra com dois cliques no Chrome, Edge ou Firefox. É um arquivo só, não precisa instalar nem ter internet.
 
-**Use fone de ouvido.** O som é 3D: dá para saber de que lado vem cada passo, e isso decide a partida.
+**Use fone de ouvido**, mas comece com o volume baixo: alguns sustos são muito altos de propósito. O som é 3D: dá para saber de que lado vem cada passo, e isso decide a partida.
 
 Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy from a branch → main / root*.
 
@@ -21,11 +21,21 @@ Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy f
 | 1 a 4 | abrir uma live no PC |
 | Clique ou F (segurar) | lanterna |
 | Espaço (segurar) | fechar os olhos |
-| E | abrir ou fechar a porta, ou usar o PC, olhando para eles |
+| E | porta, gaveta, PC e o que mais você achar, olhando para eles |
+| Clique no chat | escrever uma mensagem |
 | A / D | girar a cadeira |
 | Esc | pausar |
 
 No celular aparecem botões na tela.
+
+## A noite
+
+- **Meta de subs.** Cada noite tem uma meta. Se der 6h e ela não bateu, a live não acaba: os bichos ficam piores até você bater.
+- **Pedidos do chat.** "Ilumina a janela", "fica 5 segundos de olho fechado", "abre a gaveta"... Cumprir a tempo dá 3 subs. Ignorar espanta viewers e chama um deles.
+- **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
+- **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e segure com E.
+- **A gaveta do criado-mudo** tem alguma coisa. Nem sempre é boa.
+- Há segredos escondidos no quarto, no chat e no relógio.
 
 ## Os bichos
 
@@ -51,7 +61,7 @@ São 6 noites, mais uma noite personalizada. Em *Opções* dá para reduzir os f
 ## Por dentro
 
 - Gráficos em WebGL com [three.js](https://threejs.org). Luz e sombras do cenário são calculadas antes e gravadas, por isso o jogo é leve. Se o PC não der conta, a resolução baixa sozinha para manter os 60 fps.
-- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. Só a voz que lê as donates comuns foi gerada no ElevenLabs.
+- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. Alguns títulos da live são títulos que o Zetti usou de verdade; os nomes e as mensagens do chat são inventados. Só a voz que lê as donates comuns foi gerada no ElevenLabs.
 
 ```
 npm install

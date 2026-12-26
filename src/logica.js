@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -13,7 +13,7 @@ const CAMINHO = {
 export const IDS = Object.keys(CAMINHO);
 
 export function entradaVazia() {
-  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false };
+  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false };
 }
 
 export class Partida {
@@ -32,6 +32,17 @@ export class Partida {
     this.portaFechada = false;
     this.fim = null; // { tipo:'morte'|'vitoria', por }
     this.respiro = 0;
+    this.subs = 0;
+    this.meta = niveis ? 14 : this.cfg.meta;
+    this.extra = false; // passou das 6h sem bater a meta
+    this.pedido = null;
+    this.proxPedido = 13 + rng() * 6;
+    this.maldita = null;
+    this.proxMaldita = 24 + rng() * 10;
+    this.gavetaEm = 0; // quando a gaveta volta a ter algo
+    this.sal = false;
+    this.chave = false;
+    this.proxPorta = 40 + rng() * 25;
     this.publico = 1; // 1 = live cheia, 0 = ninguém: cai com o Zetti longe do PC
     this.fora = 0;
     this.avisouPublico = false;
@@ -46,12 +57,12 @@ export class Partida {
 
   nivel(id) {
     const b = this.cfg.n[id] || 0, s = (this.cfg.sobe && this.cfg.sobe[id]) || 0;
-    return Math.min(20, b + s * this.hora);
+    return b <= 0 && s <= 0 ? 0 : Math.min(20, b + s * this.hora + (this.extra ? 4 : 0));
   }
 
   _tempo(id) {
     const n = this.nivel(id) / 20;
-    return lerp(22, 7, n) * (0.78 + this.rng() * 0.44);
+    return lerp(20, 5.4, n) * (0.78 + this.rng() * 0.44);
   }
 
   get exclusivo() { // quem está exigindo a atenção total do jogador
@@ -72,16 +83,18 @@ export class Partida {
     if (this.fim) return;
     this.t += dt;
     const h = Math.floor(this.t / HORA_SEG);
-    if (h !== this.hora) {
+    if (h >= HORAS) {
+      if (this.subs >= this.meta || !this.energia) { this.fim = { tipo: 'vitoria' }; this.emitir('vitoria', {}); return; }
+      if (!this.extra) { this.extra = true; this.emitir('horaExtra', { faltam: this.meta - this.subs }); }
+    } else if (h !== this.hora) {
       this.hora = h;
-      if (h >= HORAS) { this.fim = { tipo: 'vitoria' }; this.emitir('vitoria', {}); return; }
       this.emitir('hora', { hora: h });
     }
     if (this.energia) this._bateria(dt, e); else { this._escuro(dt, e); return; }
     if (!this.energia) return;
 
     // porta
-    if (e.porta) {
+    if (e.porta && this.bichos.entregador.forcando > 0) { this.bichos.entregador.forcando = 0; this.emitir('segurou', {}); } else if (e.porta) {
       this.portaFechada = !this.portaFechada;
       this.emitir('porta', { fechada: this.portaFechada });
     }
@@ -99,7 +112,56 @@ export class Partida {
     if (this.fim) return;
     this._plateia(dt, e);
     if (this.fim) return;
+    this._pedidos(dt, e);
+    this._gaveta(e);
+    this._portaSozinha(dt);
     this._ambiente(dt);
+  }
+
+  _ganha(n, por) { this.subs += n; this.emitir('subs', { n, por, bateu: this.subs >= this.meta && this.subs - n < this.meta }); }
+  _apressa(id, s) { const b = this.bichos[id]; if (b.fase === 'longe' && this.nivel(id) > 0) b.prox -= s; }
+  _algum() { const v = IDS.filter((id) => this.nivel(id) > 0); return v[Math.floor(this.rng() * v.length)] || 'lurker'; }
+
+  // O chat pede coisas (dão subs) e às vezes manda uma mensagem amaldiçoada, que precisa ser banida
+  _pedidos(dt, e) {
+    const k = this.dureza / 5, livre = !this.exclusivo;
+    if (this.pedido && livre) {
+      const q = this.pedido, noQuarto = e.modo === 'quarto', mira = (p, a = 0.35) => noQuarto && e.lanterna && !e.olhos && anguloAte(e.yaw, e.pitch, p) < a;
+      const vale = { janela: () => mira(JANELA_POS), armario: () => mira(ARMARIO_POS), olhos: () => e.olhos, porta: () => this.portaFechada, costas: () => noQuarto && !e.olhos && olhandoPorta(e), live: () => e.modo === 'pc' && e.live === q.live, gaveta: () => q.abriu }[q.id]();
+      if (vale) q.feito += dt;
+      q.t += dt;
+      if (vale && q.feito >= PEDIDOS[q.id]) { this.pedido = null; this.bateria = Math.min(100, this.bateria + 5); this.emitir('pedidoFeito', { id: q.id }); this._ganha(3, 'pedido'); }
+      else if (q.t >= q.dur) { this.pedido = null; this.publico = Math.max(0.12, this.publico - 0.2); this._apressa(this._algum(), 5); this.emitir('pedidoFalhou', { id: q.id }); }
+    } else if (!this.pedido && livre && (this.proxPedido -= dt) <= 0) {
+      this.proxPedido = lerp(15, 9, k) + this.rng() * 7;
+      const v = Object.keys(PEDIDOS).filter((id) => id !== this.ultPedido && !(id === 'gaveta' && this.t < this.gavetaEm)), id = v[Math.floor(this.rng() * v.length)];
+      this.ultPedido = id; this.pedido = { id, t: 0, feito: 0, dur: lerp(24, 15, k) + PEDIDOS[id], seg: PEDIDOS[id], live: Math.floor(this.rng() * 3), abriu: false };
+      this.emitir('pedido', { id, live: this.pedido.live, dur: this.pedido.dur });
+    }
+    if (this.maldita && livre) {
+      const m = this.maldita; m.t += dt;
+      if (e.banir && e.modo === 'pc') { this.maldita = null; this.emitir('baniu', { id: m.id }); this._ganha(1, 'ban'); }
+      else if (m.t >= m.dur) { this.maldita = null; this._apressa(m.id, 9); this.emitir('malditaPegou', { id: m.id }); }
+    } else if (!this.maldita && livre && (this.proxMaldita -= dt) <= 0) {
+      this.proxMaldita = lerp(24, 13, k) + this.rng() * 9; this.maldita = { id: this._algum(), t: 0, dur: lerp(10, 6.5, k) }; this.emitir('maldita', { id: this.maldita.id, dur: this.maldita.dur });
+    }
+  }
+
+  _gaveta(e) {
+    if (!e.gaveta || this.exclusivo) return;
+    if (this.pedido?.id === 'gaveta') this.pedido.abriu = true;
+    if (this.t < this.gavetaEm) { this.emitir('gaveta', { item: 'vazia' }); return; }
+    this.gavetaEm = this.t + 38 + this.rng() * 25;
+    const v = Object.entries(PRESENTES).filter(([k]) => !(k === 'sal' && this.sal) && !(k === 'chave' && this.chave)); let x = this.rng() * v.reduce((a, q) => a + q[1], 0), item = v[0][0];
+    for (const [k, w] of v) { x -= w; if (x <= 0) { item = k; break; } }
+    if (item === 'pilha') this.bateria = Math.min(100, this.bateria + 22); else if (item === 'sal') this.sal = true; else if (item === 'chave') this.chave = true;
+    this.emitir('gaveta', { item }); if (item === 'bilhete' || item === 'foto') this._ganha(1, 'gaveta');
+  }
+
+  // A porta mexe sozinha: fechada gasta bateria, aberta deixa entrar
+  _portaSozinha(dt) {
+    if (this.chave || this.exclusivo || this.bichos.entregador.fase !== 'longe' || (this.proxPorta -= dt) > 0) return;
+    this.proxPorta = lerp(55, 26, this.dureza / 5) * (0.7 + this.rng() * 0.6); this.portaFechada = !this.portaFechada; this.emitir('portaSozinha', { fechada: this.portaFechada });
   }
 
   // Longe do PC a live esvazia. Não conta enquanto um bicho prende o jogador fora dele.
@@ -145,6 +207,7 @@ export class Partida {
   }
 
   _morrer(id, motivo = null) {
+    if (this.sal && this.energia && motivo !== 'vazia') { this.sal = false; const b = this.bichos[id]; if (id === 'entregador') this.portaFechada = false; this._sair(b, 'sal'); this.emitir('salvou', { id }); return; }
     this.fim = { tipo: 'morte', por: id, motivo };
     this.emitir('morte', { por: id, motivo });
   }
@@ -179,23 +242,24 @@ export class Partida {
     this.respiro = 1.4; // nunca dois avisos no mesmo instante
     b.t = 0;
     if (b.id === 'entregador') {
-      b.fase = 'andando';
-      b.dur = lerp(8.5, 4.6, k);
+      b.fase = 'andando'; b.forcando = 0; b.forca = Infinity;
+      b.dur = lerp(7.8, 4.2, k);
+      b.abre = !this.chave && this.rng() < 0.12 + this.dureza * 0.07 ? b.dur * (0.3 + this.rng() * 0.2) : Infinity; // a porta destranca sozinha no meio do caminho
       this.emitir('entregadorVem', { dur: b.dur });
     } else if (b.id === 'lurker') {
       const max = this.dureza >= 1 ? ESCONDERIJOS.length : 4;
       do { b.esc = Math.floor(this.rng() * max); } while (b.esc === b.ultimoEsc);
       b.ultimoEsc = b.esc;
       const de = b.local; b.local = LOCAL.QUARTO; b.fase = 'sala'; b.medo = 0;
-      b.dur = lerp(14, 7.5, k);
+      b.dur = lerp(12.5, 6, k);
       this.emitir('entrou', { id: b.id, de, esc: b.esc, dur: b.dur });
     } else if (b.id === 'moderadora') {
       const de = b.local; b.local = LOCAL.QUARTO; b.fase = 'aviso'; b.visto = 0;
-      b.dur = lerp(4.2, 2.4, k);
+      b.dur = lerp(3.7, 2, k);
       this.emitir('entrou', { id: b.id, de, dur: b.dur });
     } else {
       const de = b.local; b.local = LOCAL.QUARTO; b.fase = 'aviso'; b.visto = 0; b.ang = null; b.salto = 0;
-      b.dur = lerp(2.1, 1.35, k);
+      b.dur = lerp(1.9, 1.15, k);
       this.emitir('entrou', { id: b.id, de, dur: b.dur });
     }
   }
@@ -203,7 +267,7 @@ export class Partida {
   _sair(b, motivo) {
     b.local = LOCAL.FORA; b.passo = -1; b.fase = 'longe'; b.t = 0; b.pronto = false;
     b.prox = this._tempo(b.id) * 1.05;
-    this.respiro = Math.max(this.respiro, lerp(4, 1.6, this.nivel(b.id) / 20));
+    this.respiro = Math.max(this.respiro, lerp(3.4, 1.1, this.nivel(b.id) / 20));
     this.emitir('saiu', { id: b.id, motivo });
   }
 
@@ -211,11 +275,13 @@ export class Partida {
     const b = this.bichos.entregador;
     if (b.fase === 'andando') {
       b.t += dt;
+      if (b.t >= b.abre && this.portaFechada) { b.abre = Infinity; this.portaFechada = false; this.emitir('portaSozinha', { fechada: false, perigo: true }); }
       if (b.t < b.dur) return;
       b.t = 0;
       if (this.portaFechada) {
         b.fase = 'batendo';
         b.dur = lerp(3.4, 5.4, this.nivel('entregador') / 20);
+        b.forca = !this.chave && this.rng() < 0.2 + this.dureza * 0.12 ? b.dur * (0.35 + this.rng() * 0.3) : Infinity;
         this.emitir('bateu', { dur: b.dur });
       } else {
         b.fase = 'dentro'; b.dur = 0.55;
@@ -223,6 +289,8 @@ export class Partida {
       }
     } else if (b.fase === 'batendo') {
       b.t += dt;
+      if (b.t >= b.forca) { b.forca = Infinity; b.forcando = lerp(2.3, 1.35, this.dureza / 5); this.emitir('forcou', { dur: b.forcando }); }
+      if (b.forcando > 0 && (b.forcando -= dt) <= 0) this.portaFechada = false;
       if (!this.portaFechada) { b.fase = 'dentro'; b.t = 0; b.dur = 0.4; this.emitir('entregadorEntrou', {}); return; }
       if (b.t >= b.dur) this._sair(b, 'porta');
     } else if (b.fase === 'dentro') {
@@ -261,7 +329,7 @@ export class Partida {
       return;
     }
     if (!e.olhos) {
-      b.visto += dt / 0.6;
+      b.visto += dt / 0.5;
       if (b.visto >= 1) { this._morrer('moderadora'); return; }
     }
     if (b.t >= b.dur) this._sair(b, 'olhos');

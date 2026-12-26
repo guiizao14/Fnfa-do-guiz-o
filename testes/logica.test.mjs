@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Partida, entradaVazia, IDS } from '../src/logica.js';
-import { ESCONDERIJOS, PORTA_POS, NOITES, HORA_SEG, LOCAL, yawPara, pitchPara, difAng } from '../src/regras.js';
+import { ESCONDERIJOS, PORTA_POS, JANELA_POS, ARMARIO_POS, GAVETA_POS, NOITES, HORA_SEG, LOCAL, yawPara, pitchPara, difAng } from '../src/regras.js';
 
 function semente(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
@@ -11,10 +11,10 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
   const p = new Partida({ noite, niveis, rng, emitir: (t, d) => eventos.push([p?.t ?? 0, t, d]) });
   const e = entradaVazia();
   const dt = 1 / 30;
-  let percebido = {}, pc = 0, minBat = 100;
+  let tForca = 0, tMal = 0, tPed = 0, percebido = {}, pc = 0, minBat = 100;
   const giro = 4.2 * dt; // velocidade de giro humana (rad/s)
-  while (!p.fim && p.t < 400) {
-    e.porta = false; e.mexeu = 0;
+  while (!p.fim && p.t < 600) {
+    e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; const q = p.pedido;
     const b = p.bichos;
     if (estilo === 'parado') { p.passo(dt, e); continue; }
     if (estilo === 'trancado') { e.porta = !p.portaFechada; p.passo(dt, e); continue; }
@@ -29,12 +29,19 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       if (percebido[id] === undefined) percebido[id] = p.t + reacao * (0.7 + rng() * 0.6) + (rng() < erro ? 9 : 0);
     }
     const ve = (id) => percebido[id] !== undefined && p.t >= percebido[id];
-    let alvo = null, mexer = true;
+    let alvo = null, mexer = true, olha = null;
     e.olhos = false; e.lanterna = false;
+    if (b.entregador.forcando > 0) { tForca = (tForca || 0) + dt; } else tForca = 0;
+    if (p.maldita) tMal += dt; else tMal = 0; if (q) tPed += dt; else tPed = 0;
     if (ve('lag')) { mexer = false; }
     else if (ve('moderadora')) { e.olhos = true; }
     else if (ve('entregador') && !p.portaFechada) { e.modo = 'quarto'; alvo = PORTA_POS; }
+    else if (p.portaFechada && tForca > reacao) { e.modo = 'quarto'; alvo = PORTA_POS; }
     else if (ve('lurker')) { e.modo = 'quarto'; alvo = ESCONDERIJOS[b.lurker.esc].pos; }
+    else if (estilo !== 'semPc' && p.maldita && tMal > reacao + 0.8) { e.modo = 'pc'; e.live = -1; e.banir = tMal > reacao + 1.6; }
+    else if (q && !(estilo === 'semPc' && q.id === 'live') && tPed > reacao + 1 && ['janela', 'armario', 'costas', 'gaveta', 'olhos', 'live', 'porta'].includes(q.id) && !ativo.entregador) {
+      if (q.id === 'olhos') e.olhos = true; else if (q.id === 'live') { e.modo = 'pc'; e.live = q.live; } else { e.modo = 'quarto'; alvo = { janela: JANELA_POS, armario: ARMARIO_POS, costas: PORTA_POS, porta: PORTA_POS, gaveta: GAVETA_POS }[q.id]; olha = q.id; }
+    }
     else if (p.portaFechada && !ativo.entregador) { e.modo = 'quarto'; alvo = PORTA_POS; }
     else {
       // alterna entre vigiar as lives e descansar a bateria
@@ -46,7 +53,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       e.yaw += Math.sign(dy) * Math.min(Math.abs(dy), giro); e.pitch += Math.sign(dp) * Math.min(Math.abs(dp), giro);
       e.mexeu += 0.3;
       if (Math.abs(dy) < 0.15) {
-        if (alvo === PORTA_POS) e.porta = true; else e.lanterna = true;
+        if (olha === 'costas') { /* só olha */ } else if (olha === 'porta') e.porta = !p.portaFechada; else if (olha === 'gaveta') e.gaveta = Math.abs(dp) < 0.2; else if (alvo === PORTA_POS) e.porta = true; else e.lanterna = true;
       }
     }
     p.passo(dt, e);

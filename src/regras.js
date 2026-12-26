@@ -48,16 +48,24 @@ export const BICHOS = {
 
 // Nível de cada bicho por noite (0 a 20) e quanto ele sobe por hora.
 export const NOITES = [
-  { nome: 'NOITE 1', sub: 'só mais uma live', n: { entregador: 5, lurker: 4, moderadora: 0, lag: 0 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 1.3, lag: 0 } },
-  { nome: 'NOITE 2', sub: 'mds, que calor é esse', n: { entregador: 6, lurker: 6, moderadora: 4, lag: 2 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 0.5, lag: 0.7 } },
-  { nome: 'NOITE 3', sub: 'tem alguém no corredor', n: { entregador: 9, lurker: 8, moderadora: 7, lag: 7 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.5, lag: 0.5 } },
-  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', n: { entregador: 12, lurker: 11, moderadora: 10, lag: 10 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.5, lag: 0.5 } },
-  { nome: 'NOITE 5', sub: 'a última live', n: { entregador: 15, lurker: 14, moderadora: 13, lag: 13 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 6', sub: 'pesadelo', n: { entregador: 19, lurker: 19, moderadora: 18, lag: 18 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 0.4, lag: 0.4 } },
+  { nome: 'NOITE 1', sub: 'só mais uma live', meta: 8, n: { entregador: 6, lurker: 6, moderadora: 1, lag: 0 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 1.4, lag: 0 } },
+  { nome: 'NOITE 2', sub: 'que calor é esse', meta: 11, n: { entregador: 9, lurker: 9, moderadora: 6, lag: 5 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.6, lag: 0.8 } },
+  { nome: 'NOITE 3', sub: 'tem alguém no corredor', meta: 14, n: { entregador: 11, lurker: 11, moderadora: 10, lag: 9 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', meta: 17, n: { entregador: 14, lurker: 14, moderadora: 13, lag: 12 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 5', sub: 'a última live', meta: 20, n: { entregador: 17, lurker: 16, moderadora: 16, lag: 15 }, sobe: { entregador: 0.5, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 6', sub: 'pesadelo', meta: 24, n: { entregador: 20, lurker: 20, moderadora: 19, lag: 19 }, sobe: { entregador: 0, lurker: 0, moderadora: 0.2, lag: 0.2 } },
 ];
 
 // Consumo da bateria do PC, em % por segundo.
 export const GASTO = { base: 0.09, pc: 0.24, liveAberta: 0.12, lanterna: 1.0, porta: 0.7, recarga: 0.34 };
+
+// Pontos do quarto usados nos pedidos do chat
+export const JANELA_POS = [-2.3, 1.5, 0.3];
+export const ARMARIO_POS = [1.7, 1.3, 1.2];
+export const GAVETA_POS = [-0.92, 0.37, 2.83]; // gaveta de cima do criado-mudo
+// Pedidos do chat: seg = quanto tempo precisa cumprir
+export const PEDIDOS = { janela: 1.6, armario: 1.6, olhos: 5, porta: 4, costas: 6, live: 5, gaveta: 0 };
+export const PRESENTES = { pilha: 24, sal: 14, bilhete: 20, foto: 12, mao: 14, chave: 10, celular: 14 }; // o que sai da gaveta, e o peso de cada um
 
 // Segundos longe do PC até a live esvaziar (noite 1, noite 6), depois de 6 s de tolerância.
 export const PLATEIA = [46, 30];

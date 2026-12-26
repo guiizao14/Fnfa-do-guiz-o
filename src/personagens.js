@@ -56,7 +56,12 @@ export class Elenco {
       else if (id === 'moderadora') this._moderadora(p, b, yaw, t);
       else if (id === 'lag') this._lag(p, b, t);
     }
+    this._vulto(dt);
   }
+
+  // Aparição de susto: some sozinha e não faz parte da partida
+  vulto(id, x, y, z, ry, dur, sala) { this.vt = { id, x, y, z, ry, T: dur, sala }; }
+  _vulto(dt) { const v = this.vt; if (!v) return; if ((v.T -= dt) <= 0) { this.vt = null; return; } const p = this.p(v.id); this._em(v.id, v.x, v.y, v.z, v.ry, v.sala); if (v.sala === 'quarto') POSE[v.id].ataque(p.P, 1, this.t); else POSE[v.id].parado(p.P, this.t); p.mat.uniforms.uSome.value = 0; }
 
   _streamers(yaw) {
     const t = this.t, { zetti, mari, vovo } = this.m.pessoas;
