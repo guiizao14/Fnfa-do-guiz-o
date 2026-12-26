@@ -91,6 +91,8 @@ export const BILHETES = ['“Se a porta abrir sozinha, não é o vento.”', '�
 export const falaPorta = () => ({ l: R() < 0.5 ? 2 : 3, q: alguem(), t: um(NO_QUARTO.entregador) });
 // Síndico na ronda, e bicho em cima de outro streamer
 const RONDA = ['que barulho de chave é esse', 'o sindico ta subindo??', 'APAGA TUDO ZETTI', 'desliga o pc', 'tem uma luz no corredor', 'apaga a luz apaga a luz', 'ele tem a chave de todo mundo'];
+const INACIO = ['que voz é essa', 'ELE TA VINDO', 'fecha tudo zetti', 'APAGA TUDO', 'faz o L não', 'a janela a janela', 'fecha o olho', 'mano essa voz', 'corre zetti', 'não abre o olho'];
+export const falaInacio = () => ({ l: 3, q: alguem(), t: um(INACIO) });
 export const falaRonda = () => ({ l: 3, q: alguem(), t: um(RONDA) });
 const PANICO = { 0: ['ALGUEM AVISA O VOVO', 'zetti manda mensagem pro vovo', 'vovô olha pra tras pelo amor', 'ele ta chegando perto do vovo', 'O VOVO NAO TA VENDO'], 1: ['ALGUEM AVISA A MARI', 'zetti manda mensagem pra mari', 'MARIII', 'ta chegando mais perto dela', 'ela nao percebeu'] };
 export const falaPanico = (id, live) => (R() < 0.5 && falaBicho(id, live)) || { l: live, q: alguem(), t: um(PANICO[live]) };

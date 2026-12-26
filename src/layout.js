@@ -29,3 +29,4 @@ export const POSES = {
   lag: { 0: [[40.72, 1.55, Math.PI + 0.3], [39.3, 1.7, Math.PI - 0.3]], 1: [[80.55, 1.9, Math.PI + 0.25], [79.2, 1.5, Math.PI - 0.4]], 2: [[-1.4, 4.2, Math.PI / 2], [0.2, 4.35, Math.PI / 2]] },
 };
 export const SALA_DA_LIVE = ['vovo', 'mari', 'corredor', 'quarto'];
+export const PERSIANA = { p: [-2.262, 2.13, 0.3], alt: 1.19 }; // origem no alto da janela: estica de cima para baixo

@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA, VOLTA, BRAVO, GASTO_NOITE, CABO,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA, VOLTA, BRAVO, GASTO_NOITE, CABO, VISITAS, PRAZO, ANUNCIO, FALAS_LI, ROTEIROS_LI,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -11,17 +11,18 @@ const CAMINHO = {
   lag: [LOCAL.VOVO, LOCAL.MARI, LOCAL.CORREDOR],
 };
 export const IDS = Object.keys(CAMINHO);
-export const TODOS = [...IDS, 'sindico']; // o Síndico não anda pelas lives: faz a ronda no corredor
+export const TODOS = [...IDS, 'sindico', 'inacio']; // estes dois não andam pelas lives: o Síndico faz a ronda no corredor e o Luiz Inácio vem da rua
 
 export function entradaVazia() {
-  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false, apagar: false, cabo: false, aviso: null };
+  return { modo: 'quarto', live: -1, yaw: 0, pitch: 0, lanterna: false, olhos: false, mexeu: 0, porta: false, gaveta: false, banir: false, apagar: false, cabo: false, janela: false, aviso: null };
 }
 
 export class Partida {
-  constructor({ noite = 0, niveis = null, rng = Math.random, emitir = () => {} } = {}) {
+  constructor({ noite = 0, niveis = null, rng = Math.random, emitir = () => {}, folga = 0 } = {}) {
     this.noite = noite;
-    this.cfg = niveis ? { n: niveis, sobe: {} } : NOITES[noite];
-    this.dureza = niveis ? 5 : noite; // libera sobreposições nas noites difíceis
+    this.cfg = NOITES[noite]; if (niveis) this.cfg = { ...this.cfg, n: niveis, sobe: Object.fromEntries(Object.entries(this.cfg.sobe).filter(([id]) => niveis[id] > 0)) }; // quem não foi marcado não aparece nunca
+    this.pers = !!niveis;
+    this.dureza = noite; // libera sobreposições nas noites difíceis
     this.rng = rng;
     this.emitir = emitir;
     this.t = 0;
@@ -39,7 +40,7 @@ export class Partida {
     this.fim = null; // { tipo:'morte'|'vitoria', por }
     this.respiro = 0;
     this.subs = 0;
-    this.meta = niveis ? 24 : this.cfg.meta;
+    this.meta = this.cfg.meta;
     this.extra = false; // passou das 6h sem bater a meta
     this.pedido = null;
     this.proxPedido = 13 + rng() * 6;
@@ -56,6 +57,10 @@ export class Partida {
     this.escuro = false; // tudo apagado: recarrega rápido, some do Síndico, mas perde viewers e chama o Lurker
     this.ronda = null; // o Síndico no corredor: { fase: 'vem' | 'olha', t, dur, visto }
     this.proxRonda = lerp(70, 38, this.nivel('sindico') / 20) + rng() * 16;
+    this.folga = folga; // segundos a mais no aviso do Luiz Inácio: na primeira vez da vida, e no celular
+    this.visita = null; // o Luiz Inácio: { fase: 'aviso' | 'perto', t, dur, visto }
+    this.janelaFechada = false; this.janelaT = 0;
+    this.visitas = this._agenda();
     this.perigo = null; // streamer sendo atacado: { id, live, t, dur, avisou }
     this.proxPerigo = lerp(26, 16, this.dureza / 5) + rng() * 8;
     this.salvos = 0;
@@ -74,12 +79,20 @@ export class Partida {
     return b <= 0 && s <= 0 ? 0 : Math.min(20, b + s * this.hora + (this.extra ? 4 : 0) + this.levados.length * 1.5); // cada streamer perdido deixa todos mais fortes
   }
 
+  // Sorteia no começo da noite quantas visitas o Luiz Inácio faz e quando
+  _agenda() {
+    const n = this.nivel('inacio'), i = Math.max(1, VISITAS.findIndex(([q]) => n <= q)), [a, x] = VISITAS[i - 1], [b, y] = VISITAS[i], esperado = n > 0 && this.pers ? Math.max(1.4 + this.dureza * 0.5, lerp(x, y, (n - a) / (b - a))) : lerp(x, y, (n - a) / (b - a)), quantas = Math.floor(esperado) + (this.rng() < esperado % 1 ? 1 : 0);
+    const de = 42, vao = (HORA_SEG * HORAS - 22 - de) / Math.max(1, quantas); return Array.from({ length: quantas }, (_, k) => de + vao * (k + 0.12 + this.rng() * 0.76));
+  }
+  get visitaAtrasada() { return this.visitas.length > 0 && this.t >= this.visitas[0]; }
+
   _tempo(id) {
     const n = this.nivel(id) / 20;
     return lerp(20, 4.3, n) * (0.78 + this.rng() * 0.44);
   }
 
   get exclusivo() { // quem está exigindo a atenção total do jogador
+    if (this.visita) return 'inacio';
     if (this.ronda) return 'sindico';
     const { lag, moderadora } = this.bichos;
     return lag.local === LOCAL.QUARTO ? 'lag' : moderadora.local === LOCAL.QUARTO ? 'moderadora' : null;
@@ -88,7 +101,7 @@ export class Partida {
   get livre() { return !this.exclusivo && this.bichos.lurker.local !== LOCAL.QUARTO && this.bichos.entregador.fase === 'longe'; } // ninguém exigindo nada agora
 
   podeEntrar(id) {
-    if (this.respiro > 0 || this.exclusivo || (this.proxRonda <= 0 && this.nivel('sindico') > 0)) return false; // a ronda atrasada tem a vez
+    if (this.respiro > 0 || this.exclusivo || (this.proxRonda <= 0 && this.nivel('sindico') > 0) || this.visitaAtrasada) return false; // quem está atrasado tem a vez
     const ent = this.bichos.entregador.fase, lur = this.bichos.lurker.local === LOCAL.QUARTO;
     const entAtivo = ent === 'andando' || ent === 'batendo';
     if (id === 'lag' || id === 'moderadora') return !entAtivo && !lur;
@@ -121,6 +134,8 @@ export class Partida {
     this.olhosT = e.olhos ? this.olhosT + dt : 0;
     if (this.respiro > 0) this.respiro -= dt;
 
+    this._visita(dt, e);
+    if (this.fim) return;
     this._ronda(dt, e);
     if (this.fim) return;
     this._resgate(dt, e);
@@ -188,6 +203,33 @@ export class Partida {
   }
 
   _noAr() { const v = [0, 1, 2].filter((i) => !this.levados.includes(i)); return v[Math.floor(this.rng() * v.length)]; }
+
+  // O Luiz Inácio avisa ("o amor venceu") e dá 3 segundos: luz, janela, porta e olhos. Depois fica falando no ouvido até cansar.
+  falta(e) { const v = []; if (!this.escuro || e.lanterna) v.push('luz'); if (!this.janelaFechada) v.push('janela'); if (!this.portaFechada) v.push('porta'); if (!e.olhos) v.push('olhos'); return v; }
+  _visita(dt, e) {
+    const v = this.visita; this.janelaT += dt;
+    if (e.janela) { this.janelaFechada = !this.janelaFechada; this.janelaT = 0; this.emitir('janela', { fechada: this.janelaFechada }); }
+    if (!v) {
+      if (this.janelaFechada && this.janelaT > 13) { this.janelaFechada = false; this.janelaT = 0; this.emitir('janela', { fechada: false, sozinha: true }); } // o trinco não segura: não dá para deixar fechada a noite toda
+      if (!this.visitaAtrasada || !this.livre || this.respiro > 0) return;
+      this.visitas.shift(); this.visita = { fase: 'aviso', t: 0, dur: ANUNCIO + PRAZO + this.folga, prazo: PRAZO + this.folga, visto: 0 }; this.emitir('inacioVem', { dur: this.visita.dur, prazo: this.visita.prazo });
+      return;
+    }
+    v.t += dt;
+    if (v.fase === 'aviso') {
+      if (v.t < v.dur) return;
+      const [falas, dur] = this._roteiro(); Object.assign(v, { fase: 'perto', t: 0, dur }); this.emitir('inacioPerto', { dur, falas, falta: this.falta(e) });
+      return;
+    }
+    v.visto = Math.max(0, v.visto + (this.falta(e).length ? dt / 0.7 : -dt * 0.1)); // menos de 1 s de perdão para quem terminou atrasado
+    if (v.visto >= 1) this._morrer('inacio'); else if (v.t >= v.dur) this._fimVisita('fechado');
+  }
+  // O que ele vai dizer e quando. Da noite 3 em diante ele faz uma pausa comprida, fingindo que já parou
+  _roteiro() {
+    const n = this.nivel('inacio'), v = ROTEIROS_LI.slice(0, n >= 7 ? 6 : 3).filter((q) => q !== this.ultRoteiro), q = v[Math.floor(this.rng() * v.length)], finge = n >= 7 ? Math.floor(this.rng() * (q.length - 1)) : -1; this.ultRoteiro = q;
+    let t = 0.35; const falas = q.map((som, i) => { const em = t; t += FALAS_LI[som] + (i === q.length - 1 ? 0.35 : i === finge ? 1.5 + this.rng() * 0.8 : 0.45 + this.rng() * 0.4); return [som, em]; }); return [falas, t];
+  }
+  _fimVisita(motivo) { this.visita = null; this.janelaT = 7; this.respiro = Math.max(this.respiro, 2.4); this.emitir('saiu', { id: 'inacio', motivo }); }
 
   // O Síndico passa procurando luz acesa. Tem a chave de todas as portas: só o escuro resolve.
   _ronda(dt, e) {
@@ -290,7 +332,7 @@ export class Partida {
       this.portaFechada = false;
       this.apagao = { t: 0, fim: 11 + this.rng() * 9, musica: false };
       for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; b.forcando = 0; b.caca = false; }
-      this.pedido = this.maldita = this.ronda = this.perigo = null; this.escuro = false;
+      this.pedido = this.maldita = this.ronda = this.visita = this.perigo = null; this.escuro = this.janelaFechada = false;
       this.emitir('apagao', {});
     }
   }
@@ -303,7 +345,7 @@ export class Partida {
   }
 
   _morrer(id, motivo = null) {
-    if (this.sal && this.energia && motivo !== 'vazia') { this.sal = false; if (id === 'sindico') { this._fimRonda('sal'); this.emitir('salvou', { id }); return; } const b = this.bichos[id]; if (id === 'entregador') this.portaFechada = false; this._sair(b, 'sal'); this.emitir('salvou', { id }); return; }
+    if (this.sal && this.energia && motivo !== 'vazia') { this.sal = false; if (id === 'sindico' || id === 'inacio') { id === 'sindico' ? this._fimRonda('sal') : this._fimVisita('sal'); this.emitir('salvou', { id }); return; } const b = this.bichos[id]; if (id === 'entregador') this.portaFechada = false; this._sair(b, 'sal'); this.emitir('salvou', { id }); return; }
     this.fim = { tipo: 'morte', por: id, motivo };
     this.emitir('morte', { por: id, motivo });
   }

@@ -1,7 +1,7 @@
 // Motor gráfico: carrega os dados assados, monta a cena e desenha tudo em poucas chamadas.
 import * as THREE from 'three';
 import * as SH from './shaders.js';
-import { DESLOC, TELA, PORTA, VENTILADOR, CAMERAS, GRUPOS, ASSENTO } from './layout.js';
+import { DESLOC, TELA, PORTA, PERSIANA, VENTILADOR, CAMERAS, GRUPOS, ASSENTO } from './layout.js';
 
 const V3 = THREE.Vector3;
 export const CAMADA = { TUDO: 0, SO_CAMERA: 1, SO_OLHO: 2 };
@@ -85,6 +85,7 @@ export class Motor {
     const { porta, gaveta, cadeira, helice, lanterna } = this.objetos, c = this.cena;
     this.cabos = [this.objetos.cabo_solto, this.objetos.cabo_ligado]; for (const q of this.cabos) c.add(q); this.cabo(false, 1);
     this.gaveta = gaveta; if (gaveta) { gaveta.position.set(-0.92, 0.365, 2.846); c.add(gaveta); }
+    this.persiana = this.objetos.persiana; this.persiana.position.set(...PERSIANA.p); c.add(this.persiana);
     this.porta = porta; porta.position.set(PORTA.x, 0, PORTA.z); porta.rotation.y = PORTA.aberta; c.add(porta);
     this.cadeira = cadeira; cadeira.position.set(0, ASSENTO, 0); cadeira.traverse((q) => q.layers.set(CAMADA.SO_CAMERA)); c.add(cadeira);
     const v = new THREE.Group(); v.position.set(...VENTILADOR.p); v.rotation.y = VENTILADOR.ry; v.add(helice); this.helice = helice; helice.position.z = 0.012; c.add(v);

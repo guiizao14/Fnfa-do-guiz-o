@@ -4,10 +4,10 @@ import { Worker, isMainThread, parentPort, workerData } from 'node:worker_thread
 import { readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import { Malha, rng } from './malha.mjs';
-import { quarto, corredor, salaVovo, quartoMari, porta, gaveta, cadeira, helice, lanterna, cabo } from './comodos.mjs';
+import { quarto, corredor, salaVovo, quartoMari, porta, gaveta, cadeira, helice, lanterna, cabo, persiana } from './comodos.mjs';
 
 // Peças que se mexem não têm luz assada. "node ferramentas/assar.mjs objetos" troca só elas, sem refazer a luz dos cômodos.
-const OBJETOS = [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['gaveta', gaveta], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna], ['cabo_solto', (m) => cabo(m, false)], ['cabo_ligado', (m) => cabo(m, true)]];
+const OBJETOS = [['porta', (m) => porta(m, 0.86, 2.07, 0x7a5a42)], ['gaveta', gaveta], ['cadeira', cadeira], ['helice', helice], ['lanterna', lanterna], ['cabo_solto', (m) => cabo(m, false)], ['cabo_ligado', (m) => cabo(m, true)], ['persiana', persiana]];
 const u8 = (x) => Math.round(Math.min(1, Math.max(0, x)) * 255);
 const pilha = () => { const p = { blocos: [], off: 0, poe: (ta) => { const b = Buffer.from(ta.buffer, ta.byteOffset, ta.byteLength), o = p.off; p.blocos.push(b); p.off += b.length; const r = (4 - (p.off % 4)) % 4; if (r) { p.blocos.push(Buffer.alloc(r)); p.off += r; } return o; } }; return p; };
 const gravar = (cab, p) => { const j = Buffer.from(JSON.stringify(cab)), h = Buffer.alloc(4); h.writeUInt32LE(j.length); writeFileSync('dados/cena.bin', Buffer.concat([h, j, Buffer.alloc((4 - ((4 + j.length) % 4)) % 4), ...p.blocos])); };

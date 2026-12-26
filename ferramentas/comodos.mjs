@@ -2,6 +2,7 @@
 // Emissão (em): 1 monitor/chave · 2 LED · 3 abajur/casa · 4 lua · 5 corredor
 import { Malha, T, RX, RY, RZ, S, hex, rng } from './malha.mjs';
 import { CAM } from '../src/camadas.js';
+import { PERSIANA } from '../src/layout.js';
 import { fbm, ruido } from './sdf.mjs';
 
 const { PI, sin, cos, abs, min, max } = Math;
@@ -31,6 +32,11 @@ const pano = (m, x, z, larg, y0, y1, amp, ondas, s, dir = 'z') => m.sup((u, v) =
 export function gaveta(m) {
   m.mt({ c: 0x684830, l: L.MADEIRA, r: 0.45, uv: 1.4 }).caixa(0, -0.095, 0, 0.37, 0.19, 0.016, { r: 0.006 }); m.mt({ c: 0xb0a080, l: L.METAL, r: 0.3, m: 0.9 }).esfera(0, 0, -0.016, 0.011, { seg: 10 });
   m.mt({ c: 0x4a3322, l: L.MADEIRA, r: 0.6, uv: 1.4 }).caixa(0, -0.085, 0.16, 0.33, 0.012, 0.31); for (const s of [-1, 1]) m.caixa(s * 0.16, -0.085, 0.16, 0.012, 0.14, 0.31); m.caixa(0, -0.085, 0.31, 0.33, 0.14, 0.012);
+}
+// Persiana da janela, com origem no alto: o jogo estica de cima para baixo. Fica virada para +X (dentro do quarto)
+
+export function persiana(m) {
+  m.dentro([RY(PI / 2)], (q) => { const n = 26, h = PERSIANA.alt / n; for (let i = 0; i < n; i++) { q.mt({ c: i % 2 ? 0x8d8794 : 0x9a94a2, l: L.METAL, r: 0.55, uv: 1, res: 3 }); q.dentro([T(0, -(i + 0.5) * h, 0), RX(0.34)], (k) => k.caixa(0, -h * 0.56, 0, 1.3, h * 1.12, 0.004)); } q.mt({ c: 0x5a5562, l: L.METAL, r: 0.4 }).caixa(0, -PERSIANA.alt - 0.012, 0, 1.31, 0.026, 0.022, { r: 0.004 }); });
 }
 // Tomada do canto direito e o cabo do nobreak. São dois objetos no mesmo lugar e só um aparece por vez: solto no chão ou ligado
 export function cabo(m, ligado) {

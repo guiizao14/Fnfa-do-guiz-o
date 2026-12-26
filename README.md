@@ -23,7 +23,7 @@ Ou baixe o [`index.html`](index.html) e abra com dois cliques no Chrome, Edge ou
 | Espaço (segurar) | fechar os olhos |
 | R | apagar tudo (esconde do Síndico e recarrega a bateria); de novo, ligar |
 | Z X C V B | com uma live aberta, mandar a mensagem pronta para o streamer |
-| E | porta, cabo na tomada, gaveta, PC e o que mais você achar, olhando para eles |
+| E | porta, janela, cabo na tomada, gaveta, PC e o que mais você achar, olhando para eles |
 | Clique no chat | escrever uma mensagem |
 | A / D | girar a cadeira |
 | Esc | pausar e ajustar volume, sensibilidade e gráficos (apertar de novo não sai da pausa nem perde a noite) |
@@ -50,7 +50,7 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 
 ## Os bichos
 
-Nenhum deles fala. Cada um se entrega pelos próprios barulhos. A foto de cada um, com o que fazer, está em *Como jogar*, no menu.
+Só o Luiz Inácio fala; os outros se entregam pelos próprios barulhos. A foto de cada um, com o que fazer, está em *Como jogar*, no menu.
 
 ![Como jogar: a foto de cada bicho e a defesa](capturas/como-jogar.jpg)
 
@@ -60,6 +60,7 @@ Nenhum deles fala. Cada um se entrega pelos próprios barulhos. A foto de cada u
 | **O Lurker** | unhas correndo no chão, respiração molhada, dentes batendo | achar onde ele se escondeu e segurar a lanterna na cara dele |
 | **A Moderadora** | cantarolar de boca fechada, vestido arrastando, unhas na parede, sininho | fechar os olhos até o canto parar |
 | **O Lag** | plástico estalando, o som inteiro travando | não olhar e não mexer em nada: nem mouse, nem teclado |
+| **Luiz Inácio** | a voz dele, na rua ou numa donate | apagar tudo, fechar a janela, a porta e os olhos em 3 segundos, até ele parar de falar |
 | **O Síndico** | molho de chaves, chinelo arrastando, lâmpada zumbindo | apertar R e ficar no escuro, sem lanterna, até ele ir embora: ele tem a chave de todas as portas |
 
 ![O Síndico na porta, com o quarto apagado](capturas/sindico.jpg)
@@ -70,14 +71,33 @@ A bateria gasta o tempo todo, e mais com o PC, a lanterna e a porta fechada. Rec
 
 Mas não demore: longe do PC a live esvazia. Se todo mundo sair, só um continua assistindo.
 
-São 6 noites, mais uma noite personalizada. Cada noite vencida fica salva no navegador: dá para fechar o jogo e continuar depois. Quem perde ou sai no meio recomeça aquela noite. Em *Opções* dá para reduzir os flashes, mudar a qualidade gráfica, ligar legendas e mostrar o FPS.
+## Luiz Inácio
+
+É raro na noite 1 (aparece em mais ou menos uma partida a cada oito), fica mais comum a cada noite e na 5 volta várias vezes. Ele não tem corpo nem rosto: é uma estrela vermelha no preto.
+
+1. **O aviso:** a voz dele chega pela rua ou por uma donate. Você tem **3 segundos** depois disso (na primeira vez na vida, 6).
+2. **Feche tudo:** R apaga tudo, vire à esquerda e E fecha a janela, continue virando e E fecha a porta, Espaço fecha os olhos. A tela mostra o que falta.
+3. **Aguente:** ele fala baixinho no seu ouvido. Da noite 3 em diante ele faz uma pausa, fingindo que parou. Só volte ao normal quando a estrela sumir.
+
+![Fechando a janela contra o Luiz Inácio](capturas/inacio.jpg)
+
+## Modo personalizado
+
+Fica no menu, aberto desde o começo: escolha a dificuldade (da noite 1 à 5) e quais dos seis monstros vão aparecer. O Luiz Inácio, se marcado, vem pelo menos uma vez. Vencer aqui não libera noites da história.
+
+![Modo personalizado](capturas/personalizado.jpg)
+
+## As noites
+
+São 6 noites, além do modo personalizado. Cada noite vencida fica salva no navegador: dá para fechar o jogo e continuar depois. Quem perde ou sai no meio recomeça aquela noite. Em *Opções* dá para reduzir os flashes, mudar a qualidade gráfica, ligar legendas e mostrar o FPS.
 
 ![PC com as 4 lives](capturas/pc.jpg)
 
 ## Por dentro
 
 - Gráficos em WebGL com [three.js](https://threejs.org). Luz e sombras do cenário são calculadas antes e gravadas, por isso o jogo é leve. Se o PC não der conta, a resolução baixa sozinha para manter os 60 fps.
-- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. A voz que lê as donates comuns foi gerada no ElevenLabs.
+- Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. A voz que lê as donates comuns foi gerada no ElevenLabs. Os áudios do Luiz Inácio (`ferramentas/vozes/li*.mp3`) foram enviados pelo autor do projeto.
+- Donates, Zetti e monstros dividem um canal de voz só: ninguém fala por cima de ninguém.
 - Alguns títulos, parte do chat e a voz do Zetti lendo e respondendo mensagens vêm das lives públicas dele, com autorização dele. Está tudo em [`src/reais.js`](src/reais.js), com o que fazer para tirar alguém. Pessoas reais só aparecem com mensagens que mandaram mesmo; o resto do chat usa nomes inventados.
 
 ```
@@ -99,4 +119,4 @@ npm run tudo       # refaz modelos, luz, sons e o jogo (demora; precisa do ffmpe
 
 ## Avisos
 
-Jogo de fã, feito para o streamer zetti, sem ligação com a Twitch nem com outros jogos. A história é inventada. Tem sustos, sons altos e luzes piscando.
+Jogo de fã, feito para o streamer zetti, sem ligação com a Twitch nem com outros jogos. A história é inventada. O Luiz Inácio é uma paródia de humor: as falas são imitações e memes, fora de contexto. Tem sustos, sons altos e luzes piscando.
