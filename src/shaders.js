@@ -55,7 +55,7 @@ export const VIVO_F = `${CAB}
 in vec3 vW, vN, vP, vNP; in vec4 vCor_; flat in vec3 vMat; out vec4 cor;
 ${LUZ}
 uniform float uGl, uOlho, uUvE, uSome, uBrilho; uniform vec2 uGA[5];
-float h2(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float h2(vec2 p){ vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   if(uSome>0. && h2(floor(gl_FragCoord.xy*.5)+floor(uTempo*20.))<uSome) discard;
   vec4 vCor=clamp(vCor_,0.,1.); vec3 b=abs(vNP); b=pow(b,vec3(4.)); b/=b.x+b.y+b.z; vec3 q=vP*uUvE; float cam=vMat.x;
@@ -82,7 +82,7 @@ export const SOMBRA_F = `${CAB} out vec4 c; void main(){ c=vec4(1.); }`;
 export const TELA_V = `${CAB} in vec3 position; in vec2 uv; uniform mat4 modelMatrix, viewMatrix, projectionMatrix; out vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }`;
 export const TELA_F = `${CAB} in vec2 vUv; out vec4 cor;
 uniform sampler2D uInfo; uniform vec4 uRetInfo; uniform sampler2D uLives, uLive, uUi, uChat, uAlerta, uCheia; uniform float uTempo, uBug, uLigada, uPerto; uniform vec4 uAberta; uniform vec4 uGrade[4]; uniform vec4 uRetLive, uRetChat, uRetAl; uniform vec3 uCursor; uniform vec4 uTrava; uniform vec2 uCheiaMix; uniform vec4 uGanho; uniform float uAlOn;
-float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float h(vec2 p){ vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 tom(vec3 c){ c=c/(c+vec3(.42))*1.42; return pow(clamp(c,0.,1.),vec3(1./2.2)); }
 vec3 cam(sampler2D s, vec2 uv, vec2 q, float ganho, float trava, float id){
   if(trava>0.){ float r=floor(q.y*18.); q.x+=(h(vec2(r,floor(uTempo*9.)+id))-.5)*.16*trava*step(.55,h(vec2(r*3.,floor(uTempo*6.)))); q=mix(q,floor(q*vec2(48.,27.))/vec2(48.,27.),step(.7,h(vec2(floor(q.y*7.),floor(uTempo*5.))))*trava); q=clamp(q,.003,.997); }
@@ -110,7 +110,7 @@ export const SOBE_F = `${CAB} in vec2 vUv; out vec4 c; uniform sampler2D uT, uB;
 
 export const FINAL_F = `${CAB} in vec2 vUv; out vec4 cor;
 uniform sampler2D uT, uBr; uniform vec2 uEs, uRes; uniform float uTempo, uOlhos, uAb, uVin, uExp, uTremor, uEstatica, uCongela, uVerm, uGrao; uniform vec3 uTinta;
-float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
+float h(vec2 p){ vec3 q=fract(p.xyx*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 vec3 aces(vec3 x){ return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.); }
 void main(){
   vec2 u=vUv, k=u-.5;
@@ -122,7 +122,7 @@ void main(){
   float vin=1.-smoothstep(.1,.85,r2*2.*uVin); c*=mix(.12,1.,vin); c=aces(c*1.05); c=pow(c,vec3(1./2.2));
   float g=h(gl_FragCoord.xy*.71+fract(uTempo)*vec2(91.7,37.3)); float lu=dot(c,vec3(.3,.6,.1)); c+=(g-.5)*uGrao*(1.1-lu*.7);
   if(uVerm>0.) c=mix(c,vec3(c.r*1.1+.05,c.g*.45,c.b*.45),uVerm*smoothstep(.05,.55,r2));
-  if(uEstatica>0.){ float e=h(floor(gl_FragCoord.xy/2.)+floor(uTempo*30.)*3.7); c=mix(c,vec3(e*.75),uEstatica*.8); }
+  if(uEstatica>0.){ float e=h(floor(gl_FragCoord.xy/2.)+mod(floor(uTempo*30.),97.)*vec2(37.,59.)); c=mix(c,vec3(e*.5),uEstatica*.8); }
   if(uOlhos>0.){ float a=uOlhos*.62, cu=k.x*k.x*.55; float ab2=.5-a; float y=abs(k.y+.02)+cu; float lid=smoothstep(ab2+.07,ab2-.07,y-.035); vec3 pal=vec3(.0035,.0015,.002)+vec3(.012,.004,.006)*h(floor(gl_FragCoord.xy/3.)+floor(uTempo*9.))*.35; c=mix(pal,c*mix(1.,.55,uOlhos),lid*step(uOlhos,.985)); }
   cor=vec4(c,1.);
 }`;
