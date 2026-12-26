@@ -36,8 +36,8 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 - **Pedidos do chat.** "Ilumina a janela", "fica 5 segundos de olho fechado", "abre a gaveta"... Cumprir a tempo dá 3 subs. Ignorar espanta viewers e chama um deles.
 - **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
 - **Apagar tudo (R).** PC, LED e abajur desligam. É a única forma de recarregar a bateria e de se esconder do Síndico. Em troca, a live esvazia rápido e o Lurker chega mais cedo.
-- **Salve os outros streamers.** Quando um bicho parte para cima do Vovô ou da Mari, a live deles ganha uma moldura vermelha. Abra e mande a mensagem certa: **TRANCA A PORTA** (Entregador), **LUZ ATRÁS** (Lurker), **FECHA O OLHO** (Moderadora) ou **NÃO SE MEXE** (Lag). **CUIDADO** só ganha uns segundos. Salvar dá 2 subs. Quem não for avisado é levado: a live cai, você perde 4 subs e os bichos ficam mais fortes e mais perto.
-- **Luz do corredor.** Na câmera do corredor, o botão acende a luz de lá: espanta o Lurker e atrasa os outros.
+- **Salve os outros streamers.** Com a live do Vovô ou da Mari aberta, mande a mensagem certa: **TRANCA A PORTA** (Entregador), **LUZ ATRÁS** (Lurker), **FECHA O OLHO** (Moderadora) ou **NÃO SE MEXE** (Lag). Eles obedecem na hora e o bicho some, mesmo que só estivesse passando; mas o espantado costuma voltar por outro caminho. **CUIDADO** só ganha uns segundos, e a mensagem errada aproxima o bicho. Moldura vermelha é ataque: salvar dá 2 subs. Quem não for avisado é levado: a live cai, você perde 4 subs e os bichos ficam mais fortes e mais perto.
+- **Luz do corredor.** Na câmera do corredor, o botão acende a luz de lá: espanta o Lurker e faz os outros recuarem.
 - **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e aperte E para segurar.
 - **A gaveta do criado-mudo** tem alguma coisa. Nem sempre é boa.
 - **O chat é de verdade.** Boa parte das mensagens foi mandada mesmo por quem acompanha o Zetti: as mais repetidas nas lives são as que mais aparecem, e outras vêm na hora certa, quando a luz pisca, quando algo trava, quando você ignora um pedido. De vez em quando ele lê uma delas em voz alta e responde, com a voz gravada nas lives.
@@ -47,7 +47,9 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 
 ## Os bichos
 
-Nenhum deles fala. Cada um se entrega pelos próprios barulhos.
+Nenhum deles fala. Cada um se entrega pelos próprios barulhos. A foto de cada um, com o que fazer, está em *Como jogar*, no menu.
+
+![Como jogar: a foto de cada bicho e a defesa](capturas/como-jogar.jpg)
 
 | Bicho | Como ouvir | O que fazer |
 |---|---|---|
@@ -81,6 +83,7 @@ npm run dev        # http://localhost:5180
 npm test           # regras do jogo e pacote de sons
 npm run test:jogo  # joga num Chrome de verdade (com o "npm run dev" ligado)
 npm run build      # monta o index.html
+npm run retratos   # refaz as fotos dos bichos do "Como jogar" (depois do build; rode o build de novo)
 npm run tudo       # refaz modelos, luz, sons e o jogo (demora; precisa do ffmpeg)
 ```
 

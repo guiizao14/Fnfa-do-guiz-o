@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS, JANELA_POS, ARMARIO_POS, PEDIDOS, PRESENTES, SALVA, PERDA, VOLTA, BRAVO,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -215,13 +215,20 @@ export class Partida {
     if (e.aviso && e.modo === 'pc' && e.live >= 0 && e.live < 3 && this.mudez <= 0 && !this.levados.includes(e.live)) {
       this.mudez = 1.5; const { live, aviso } = e;
       if (live === LOCAL.CORREDOR) this._luzCorredor();
-      else if (!q || q.live !== live) { this.publico = Math.max(0.12, this.publico - 0.03); this.emitir('aviso', { live, aviso, deu: 'nada' }); }
-      else if (aviso === SALVA[q.id]) {
-        const b = this.bichos[q.id]; b.caca = false; this._descansa(); this.salvos++; this._sair(b, 'resgate', true); this.publico = Math.min(1, this.publico + 0.25);
-        this.emitir('aviso', { live, aviso, deu: 'certo' }); this.emitir('salvo', { id: b.id, live }); this._ganha(2, 'resgate');
-        return;
-      } else if (aviso === 'cuidado') { if (!q.avisou) { q.avisou = true; q.t = Math.max(0, q.t - 4.5); } this.emitir('aviso', { live, aviso, deu: 'tempo' }); }
-      else { q.t += 3; this.emitir('aviso', { live, aviso, deu: 'errado' }); }
+      else {
+        const ali = IDS.map((id) => this.bichos[id]).filter((b) => b.local === live && b.fase === 'longe'), ataque = q?.live === live, some = ali.find((b) => SALVA[b.id] === aviso);
+        if (some) { // o streamer obedece e o bicho some na hora, esteja atacando ou só olhando
+          const caca = !!some.caca; some.caca = false; if (caca) { this._descansa(); this.salvos++; } this._sair(some, 'resgate', true); this.publico = Math.min(1, this.publico + (caca ? 0.25 : 0.04));
+          this.emitir('aviso', { live, aviso, deu: 'certo', id: some.id }); this.emitir('salvo', { id: some.id, live, caca }); if (caca) this._ganha(2, 'resgate'); else { some.prox *= VOLTA; some.bravo = this.rng() < BRAVO; }
+          return;
+        }
+        if (!ali.length) { this.publico = Math.max(0.12, this.publico - 0.03); this.emitir('aviso', { live, aviso, deu: 'nada' }); }
+        else if (aviso === 'cuidado') { // só vale uma vez por visita
+          let ganhou = false; if (ataque) { if (!q.avisou) { ganhou = q.avisou = true; q.t = Math.max(0, q.t - 4.5); } } else for (const b of ali) if (!b.avisado) { ganhou = b.avisado = true; b.perto = false; b.prox += 4; }
+          this.emitir('aviso', { live, aviso, deu: 'tempo', ganhou });
+        }
+        else { if (ataque) q.t += 3; else for (const b of ali) { b.prox -= 3; b.perto = true; } this.emitir('aviso', { live, aviso, deu: 'errado' }); }
+      }
     }
     if (!this.livre) return; // os dois relógios esperam quando o Zetti está ocupado em não morrer
     if (!q) { this.proxPerigo -= dt; return; }
@@ -231,7 +238,9 @@ export class Partida {
   _luzCorredor() { // na câmera do corredor não tem ninguém para salvar, mas o dono acende a luz de lá
     if (this.luzCorr > 0) { this.emitir('corredorLuz', { espera: Math.ceil(this.luzCorr) }); return; }
     this.luzCorr = 28; const foi = [];
-    for (const id of IDS) { const b = this.bichos[id]; if (b.local !== LOCAL.CORREDOR || b.fase !== 'longe') continue; foi.push(id); if (id === 'lurker') this._sair(b, 'luz', true); else { b.pronto = false; b.prox = Math.max(0, b.prox) + 6; } }
+    for (const id of IDS) { const b = this.bichos[id]; if (b.local !== LOCAL.CORREDOR || b.fase !== 'longe') continue; foi.push(id); if (id === 'lurker') { this._sair(b, 'luz', true); continue; }
+      do b.passo--; while (b.passo >= 0 && this.levados.includes(CAMINHO[id][b.passo])); // os outros somem dali e voltam uma casa
+      b.local = b.passo < 0 ? LOCAL.FORA : CAMINHO[id][b.passo]; b.pronto = false; b.prox = this._tempo(id); }
     this.emitir('corredorLuz', { foi });
   }
 
@@ -301,10 +310,11 @@ export class Partida {
       const cam = CAMINHO[id];
       if (b.passo < cam.length - 1) {
         const de = b.local;
-        b.passo++;
+        if (b.bravo && b.passo < 0) b.passo = cam.length - 2; // espantado: volta por fora, direto para o fim do caminho
+        b.bravo = false; b.passo++;
         while (b.passo < cam.length - 1 && this.levados.includes(cam[b.passo])) b.passo++; // live sem dono não segura ninguém: o caminho fica mais curto
         b.local = cam[b.passo];
-        b.lugar = this.rng() < 0.5 ? 0 : 1;
+        b.lugar = this.rng() < 0.5 ? 0 : 1; b.avisado = b.perto = false;
         b.prox = this._tempo(id);
         this.emitir('moveu', { id, de, para: b.local });
         if (b.local < LOCAL.CORREDOR && !this.perigo && this.proxPerigo <= 0 && !this.levados.includes(b.local)) this._ataca(b);

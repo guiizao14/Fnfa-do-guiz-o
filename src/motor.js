@@ -51,6 +51,9 @@ export class Motor {
       this.cena.add(m); this.salas[nome] = { mesh: m, uG: u.uG, uE: u.uE, uGP: u.uGP, uGA: { value: gr.map((q) => new THREE.Vector2(q.I, q.a)) } };
     }
     this.objetos = {}; for (const [nome, o] of Object.entries(cab.objetos)) this.objetos[nome] = this._malhaViva(o, ler, this._matVivo('quarto', { uvE: 1.1 }));
+    // Porta do Vovô e da Mari: fica aberta para dentro da cozinha escura e só aparece quando alguém manda trancar
+    this.portasLive = [['vovo', 41.55, Math.PI * 1.5, Math.PI], ['mari', 78.45, -Math.PI / 2, 0]].map(([sala, x, aberta, fechada]) => { const o = cab.objetos.porta, g = this._malhaViva(o, ler, this._matVivo(sala, { uvE: 1.1 })); g.position.set(x, 0, 3.0); g.scale.set(0.985, 0.985, 1); g.rotation.y = aberta; g.visible = false; g.userData.giro = [aberta, fechada]; g.traverse((q) => q.layers.set(CAMADA.SO_CAMERA)); this.cena.add(g); return g; });
+    this.luzLive = [1, 1]; this.zoomLive = [0, 0];
   }
 
   _matVivo(sala, { uvE = 2.6 } = {}) {
@@ -71,7 +74,7 @@ export class Motor {
     const [cab, ler] = abrir(buf);
     for (const [quem, partes] of Object.entries(cab)) {
       const sala = { zetti: 'quarto', mari: 'mari', vovo: 'vovo' }[quem] || 'quarto', mat = this._matVivo(sala), raiz = new THREE.Group(), P = {};
-      for (const p of partes) { const g = this._malhaViva(p, ler, mat); g.position.set(...p.em); g.userData.em = p.em; P[p.nome] = g; (p.pai ? P[p.pai] : raiz).add(g); }
+      for (const p of partes) { const g = this._malhaViva(p, ler, mat); g.position.set(...p.em); g.userData.em = p.em; P[p.nome] = g; } for (const p of partes) (p.pai ? P[p.pai] : raiz).add(P[p.nome]);
       raiz.visible = false; this.cena.add(raiz); this.pessoas[quem] = { raiz, P, mat, sala };
     }
     const { zetti, mari, vovo } = this.pessoas; const camOnly = (o) => o.traverse((q) => q.layers.set(CAMADA.SO_CAMERA));
@@ -138,12 +141,13 @@ export class Motor {
     poe(quarto.uE.value, 0.9 * pc, 2.4 * led, 1.5 * casa, 0.55 * lua, 3 * corredor); poe(co.uE.value, 0, 0, 0, 0, 3.4 * corredor + 0.01);
     const n = 0.75 + 0.25 * Math.sin(this.t * 3.1); s(vovo, 0, 0.6, 0.68, 1, 0.55 + 0.08 * Math.sin(this.t * 13)); s(vovo, 1, 1, 0.45, 0.3, 0.9 * n * natal); s(vovo, 2, 1, 0.6, 0.28, 0.5); s(vovo, 3, 0.4, 0.5, 1, 0.6); s(vovo, 4, 0.7, 0.85, 1, 0.12); poe(vovo.uE.value, 0.8 + 0.3 * Math.sin(this.t * 23) * Math.sin(this.t * 7), 2.6 * n * natal, 1.6, 0.3, 0.6);
     s(mari, 0, 1, 0.86, 0.92, 0.5); s(mari, 1, 1, 0.25, 0.6, 0.55); s(mari, 2, 1, 0.68, 0.38, 0.6); s(mari, 3, 0.4, 0.5, 1, 0.6); s(mari, 4, 0.8, 0.85, 1, 0.1); poe(mari.uE.value, 0.8, 3, 2.6, 0.3, 0.6);
+    [vovo, mari].forEach((q, k) => { const l = this.luzLive[k]; if (l !== 1) for (let i = 0; i < 5; i++) { q.uG.value[i].multiplyScalar(l); q.uE.value[i] *= l; } });
   }
 
   _passe(mat, alvo) { this.quad.material = mat; this.r.setRenderTarget(alvo); this.r.render(this.cenaPos, this.camPos); }
 
   _live(i, alvo, x, y, w, h) {
-    const r = this.r; this.u.uCam.value.copy(this.camsLive[i].position); alvo.viewport.set(x, y, w, h); alvo.scissor.set(x, y, w, h); alvo.scissorTest = true; r.setRenderTarget(alvo); r.setClearColor(0x000000, 1); r.clear(true, true, false); r.render(this.cena, this.camsLive[i]);
+    const r = this.r, cl = this.camsLive[i], fov = CAMERAS[i].f * (1 - 0.24 * (this.zoomLive[i] || 0)); if (Math.abs(cl.fov - fov) > 0.01) { cl.fov = fov; cl.updateProjectionMatrix(); } this.u.uCam.value.copy(this.camsLive[i].position); alvo.viewport.set(x, y, w, h); alvo.scissor.set(x, y, w, h); alvo.scissorTest = true; r.setRenderTarget(alvo); r.setClearColor(0x000000, 1); r.clear(true, true, false); r.render(this.cena, this.camsLive[i]);
   }
 
   // desenha um quadro. aberta = live em tela cheia no PC (-1 = grade); mostraLives = o monitor está ligado

@@ -11,6 +11,7 @@
     "tudo": "npm run esculpir && npm run assar && npm run sons && npm run build",
     "dev": "node ferramentas/servir.mjs",
     "test": "node --test \"testes/*.test.mjs\"",
+    "retratos": "node ferramentas/retratos.mjs",
     "sons": "node ferramentas/gravar.mjs",
     "test:jogo": "node testes/jogo.e2e.mjs",
     "test:fps": "node testes/fps.mjs"

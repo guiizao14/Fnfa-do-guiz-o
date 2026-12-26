@@ -11,7 +11,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
   const p = new Partida({ noite, niveis, rng, emitir: (t, d) => eventos.push([p?.t ?? 0, t, d]) });
   const e = entradaVazia();
   const dt = 1 / 30;
-  let tRonda = 0, tFim = 0, tSos = 0, poupa = false, tForca = 0, tMal = 0, tPed = 0, rngErro = false, percebido = {}, pc = 0, minBat = 100;
+  let tRonda = 0, tFim = 0, tSos = 0, poupa = false, tVis = 0, visita = null, tForca = 0, tMal = 0, tPed = 0, rngErro = false, percebido = {}, pc = 0, minBat = 100;
   const giro = 4.2 * dt; // velocidade de giro humana (rad/s)
   while (!p.fim && p.t < 600) {
     e.porta = false; e.mexeu = 0; e.gaveta = false; e.banir = false; e.apagar = false; e.aviso = null; const q = p.pedido;
@@ -58,7 +58,11 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
       if (q.id === 'olhos') e.olhos = true; else if (q.id === 'live') { e.modo = 'pc'; e.live = q.live; } else { e.modo = 'quarto'; alvo = { janela: JANELA_POS, armario: ARMARIO_POS, costas: PORTA_POS, porta: PORTA_POS, gaveta: GAVETA_POS }[q.id]; olha = q.id; }
     }
     else if (p.portaFechada && !ativo.entregador) { e.modo = 'quarto'; alvo = PORTA_POS; }
+    else if (estilo === 'cacador' && (visita = IDS.map((id) => b[id]).find((x) => x.fase === 'longe' && (x.local === 0 || x.local === 1 || (x.local === 2 && p.luzCorr <= 0))))) { // espanta das lives quem ainda nem atacou
+      e.modo = 'pc'; e.live = visita.local; tVis += dt; if (tVis > reacao * 2 + 1 && p.mudez <= 0) { e.aviso = visita.local === 2 ? 'luz' : rng() < erro * 3 ? Object.keys(AVISOS)[Math.floor(rng() * 5)] : SALVA[visita.id]; tVis = 0; }
+    }
     else {
+      tVis = 0;
       // alterna entre vigiar as lives e descansar a bateria
       pc -= dt; if (estilo === 'semPc') { e.modo = 'quarto'; e.live = -1; pc = 9; }
       if (pc <= 0) { e.modo = e.modo === 'pc' ? 'quarto' : 'pc'; pc = e.modo === 'pc' ? 6 + rng() * 5 : 3 + rng() * 3; e.live = e.modo === 'pc' ? Math.floor(rng() * 4) : -1; e.mexeu += 0.2; }
@@ -179,12 +183,23 @@ test('quem nunca apaga a luz não vence noite nenhuma', () => { for (let n = 0; 
 test('mensagens: cada bicho tem a sua, a errada piora e "cuidado" ganha tempo uma vez', () => {
   for (const id of IDS) {
     const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 1 }, b = p.bichos[id]; Object.assign(b, { local: 1, passo: 0 }); p._ataca(b); anda(p, 3, e); assert.equal(p.perigo.id, id);
-    let t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t < t, 'cuidado ganha tempo'); anda(p, 1.6, e); t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t >= t, 'só uma vez');
+    let t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t < t, 'cuidado ganha tempo'); anda(p, 1.6, e); t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: 'cuidado' }); assert.ok(p.perigo.t >= t, 'só uma vez'); assert.deepEqual(tem('aviso').map((a) => a.ganhou), [true, false]);
     anda(p, 1.6, e); t = p.perigo.t; p.passo(1 / 60, { ...e, aviso: Object.keys(AVISOS).find((a) => a !== 'cuidado' && a !== SALVA[id]) }); assert.ok(p.perigo.t > t + 2, 'errada piora');
     anda(p, 0.5, e); p.passo(1 / 60, { ...e, aviso: SALVA[id] }); assert.ok(p.perigo, 'não dá para sair clicando em tudo'); anda(p, 1.2, e); p.passo(1 / 60, { ...e, aviso: SALVA[id] });
-    assert.equal(p.perigo, null); assert.equal(p.salvos, 1); assert.equal(b.local, LOCAL.FORA); assert.equal(p.subs, 2); assert.deepEqual(tem('salvo')[0], { id, live: 1 });
+    assert.equal(p.perigo, null); assert.equal(p.salvos, 1); assert.equal(b.local, LOCAL.FORA); assert.equal(p.subs, 2); assert.deepEqual(tem('salvo')[0], { id, live: 1, caca: true });
   }
 });
+test('mensagem certa espanta também quem só está passando pela live, na hora', () => {
+  for (const id of IDS) for (const live of [0, 1]) {
+    if (id === 'lurker' && live === 0) continue; const { p, tem } = calma(), b = p.bichos[id], e = { ...entradaVazia(), modo: 'pc', live }; Object.assign(b, { local: live, passo: id === 'lurker' ? 0 : live, prox: 9 });
+    p.passo(1 / 60, { ...e, aviso: SALVA[id] }); assert.equal(b.local, LOCAL.FORA, `${id} some no mesmo quadro`); assert.equal(tem('aviso')[0].deu, 'certo'); assert.deepEqual(tem('salvo')[0], { id, live, caca: false }); assert.equal(p.subs, 0, 'só dá subs quem estava em perigo'); assert.equal(p.salvos, 0); assert.ok(b.prox > 0);
+  }
+});
+test('com dois bichos na live, some só o da mensagem; a errada aproxima quem está lá', () => {
+  const { p, tem } = calma(), e = { ...entradaVazia(), modo: 'pc', live: 1 }, { lurker, moderadora } = p.bichos; Object.assign(lurker, { local: 1, passo: 0, prox: 20 }); Object.assign(moderadora, { local: 1, passo: 1, prox: 20 });
+  p.passo(1 / 60, { ...e, aviso: 'porta' }); assert.equal(tem('aviso')[0].deu, 'errado'); assert.ok(lurker.prox < 17.1); anda(p, 1.6, e); p.passo(1 / 60, { ...e, aviso: 'olho' }); assert.equal(moderadora.local, LOCAL.FORA); assert.equal(lurker.local, LOCAL.MARI);
+});
+test('sair espantando tudo o que aparece nas lives não deixa o jogo fácil', () => { const N = 60, r = [3, 5].map((noite) => taxa({ noite, reacao: 0.75, estilo: 'cacador' }, N).taxa); console.log('caçador:', r.join(' ')); assert.ok(r[0] > 0.6 && r[1] < 0.75 && r[1] > 0.1, r.join(' ')); });
 test('mensagem na live errada não salva, e fora do PC não sai', () => {
   const { p, tem } = calma(), b = p.bichos.lurker; Object.assign(b, { local: 1, passo: 0 }); p._ataca(b); p.passo(1 / 60, { ...entradaVazia(), modo: 'pc', live: 0, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso')[0].deu, 'nada'); anda(p, 2, entradaVazia()); p.passo(1 / 60, { ...entradaVazia(), live: 1, aviso: 'luz' }); assert.ok(p.perigo); assert.equal(tem('aviso').length, 1);
 });

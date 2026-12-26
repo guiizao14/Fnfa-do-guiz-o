@@ -15,5 +15,8 @@ for (const nome of ['cena', 'modelos']) {
   const g = gzipSync(c, { level: 9 }); dados += `<script type="text/plain" id="d-${nome}">${g.toString('base64')}</script>\n`; console.log(nome, (b.length / 1e6).toFixed(2) + ' MB →', (g.length / 1e6).toFixed(2) + ' MB');
 }
 { const b = await ler('dados/sons.bin'); dados += `<script type="text/plain" id="d-sons">${b.toString('base64')}</script>\n`; console.log('sons', (b.length / 1e6).toFixed(2) + ' MB'); }
+for (const id of ['entregador', 'lurker', 'moderadora', 'lag', 'sindico']) { // fotos do "Como jogar" (npm run retratos)
+  const b = await ler(`dados/retratos/${id}.jpg`).catch(() => null); if (b) dados += `<script type="text/plain" id="d-foto-${id}">${b.toString('base64')}</script>\n`; else console.log('sem foto de', id);
+}
 const saida = html.replace('/*CSS*/', () => css).replace('<!--DADOS-->', () => dados).replace('/*JS*/', () => js.replaceAll('</script', '<\\/script'));
 await writeFile(new URL('index.html', raiz), saida); console.log('index.html', (saida.length / 1e6).toFixed(2) + ' MB · código', (js.length / 1e3).toFixed(0) + ' kB');

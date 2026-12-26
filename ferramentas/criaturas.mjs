@@ -359,7 +359,11 @@ function pessoa({ pele, blusa, blusa2, cabelo, corCab, fone, foneLuz, oculos, bi
     return d + fbm(x * 8, y * 7, z * 8) * 0.018 + sin(y * 42 + x * 16 + fbm(x * 6, y * 5, z * 6) * 9) * 0.0028;
   };
   const mo = (x, y, z) => { if (semCamisa && x > 0) return 9; const ax = abs(x); let d = elip(ax, y, z, 0.145, 0.222, 0.405, 0.036, 0.018, 0.05); for (let i = 0; i < 4; i++) d = smin(d, caps(ax, y, z, 0.12 + i * 0.0165, 0.224, 0.43, 0.112 + i * 0.018, 0.206, 0.495 - abs(i - 1.4) * 0.006, 0.0088, 0.0068), 0.007); return smin(d, caps(ax, y, z, 0.115, 0.217, 0.39, 0.092, 0.206, 0.44, 0.0095, 0.007), 0.012); };
+  // Pálpebras: meia bola na frente de cada olho. Fechadas, aparecem; abertas, o jogo esconde
+  const RP = semCamisa ? 0.0196 : 0.0186, palp = (x, y, z) => smax(esf(abs(x), y, z, OX, 0, 0, RP), 0.001 - z, 0.002);
+  const corPalp = (x, y, z) => { const ax = abs(x) - OX, cil = abs(y + 0.0062 + 0.35 * ax * ax / RP); return z > 0.003 && cil < 0.0017 ? mat([0.035, 0.022, 0.02], CAM.LISO, 0.6) : mat(mix(pele, [pele[0] * 0.62, pele[1] * 0.46, pele[2] * 0.46], 0.35 + 0.4 * passo(0.004, 0.012, y)), CAM.LISO, 0.5); };
   return [
+    { nome: 'palpebras', pai: 'cabeca', em: [0, 0.14, 0.0795], f: palp, c: corPalp, de: [-0.058, -0.022, -0.003], ate: [0.058, 0.022, 0.023], passo: 0.0011 },
     { nome: 'tronco', em: [0, 0, 0], f: (x, y, z) => min(tr(x, y, z), mo(x, y, z)), c: (x, y, z) => semCamisa && mo(x, y, z) >= tr(x, y, z) ? corNu(x, y, z) : mo(x, y, z) < tr(x, y, z) ? mat(pele, CAM.LISO, 0.52) : y < 0.13 && z > 0.05 ? mat([0.1, 0.11, 0.15], CAM.TECIDO, 0.9) : mat(mix(blusa, blusa2, passo(0.1, 0.3, fbm(x * 5, y * 5, z * 5))), CAM.TECIDO, 0.92), de: [-0.34, -0.09, -0.2], ate: [0.34, 0.62, 0.53], passo: semCamisa ? 0.0082 : 0.0125 },
     { nome: 'cabeca', pai: 'tronco', em: [0, 0.585, 0.0], f: cabeca, c: corC, de: [-0.15, -0.2, -0.17], ate: [0.15, 0.31, 0.15], passo: semCamisa ? 0.0036 : 0.0048 },
     ...(semCamisa ? [{ nome: 'braco', pai: 'tronco', em: [0, 0, 0], f: braco, c: corBraco, de: [0.03, 0.15, 0.08], ate: [0.32, 0.67, 0.225], passo: 0.003 }, { nome: 'corrente', pai: 'tronco', em: [0, 0, 0], f: corrente, c: () => mat([0.75, 0.72, 0.66], CAM.LISO, 0.18), de: [-0.08, 0.435, 0.01], ate: [0.08, 0.55, 0.13], passo: 0.002 }] : []),

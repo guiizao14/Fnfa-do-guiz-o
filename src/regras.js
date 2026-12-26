@@ -24,30 +24,35 @@ export const BICHOS = {
     nome: 'O ENTREGADOR',
     regra: 'Feche a porta antes de ele chegar.',
     dica: 'Ouviu botas no corredor? Sai do PC, vira pra porta e FECHA. Só abre quando os passos forem embora.',
+    faz: 'FECHE A PORTA', tecla: 'E', toque: 'PORTA', sinal: 'botas pesadas no corredor', ate: 'Só abra quando os passos forem embora.',
     morte: 'SEU PEDIDO CHEGOU',
   },
   lurker: {
     nome: 'O LURKER',
     regra: 'Ache no escuro e meta a lanterna na cara dele.',
     dica: 'Ele respira perto. Segue o som no fone, acha os olhos no escuro e segura a lanterna no rosto dele.',
+    faz: 'LUZ NA CARA', tecla: 'CLIQUE', toque: 'LUZ', sinal: 'respiração dentro do quarto', ate: 'Segure a luz no rosto até ele fugir.',
     morte: 'ELE SÓ ESTAVA ASSISTINDO',
   },
   moderadora: {
     nome: 'A MODERADORA',
     regra: 'Feche os olhos até o canto parar.',
     dica: 'Se ouvir a mulher cantarolando, fecha os olhos. Só abre quando o canto sumir por completo.',
+    faz: 'FECHE OS OLHOS', tecla: 'ESPAÇO', toque: 'OLHOS', sinal: 'uma mulher cantarolando', ate: 'Só abra quando o canto parar.',
     morte: 'VOCÊ FOI BANIDO',
   },
   lag: {
     nome: 'O LAG',
     regra: 'Não olhe e não mexa em NADA.',
     dica: 'Se tudo começar a travar, solta o mouse e o teclado. Nem um pixel. Espera destravar.',
+    faz: 'NÃO SE MEXA', tecla: 'SOLTE TUDO', toque: 'SOLTE A TELA', sinal: 'tudo começa a travar', ate: 'Nem mouse, nem teclado, até destravar.',
     morte: 'CONEXÃO PERDIDA',
   },
   sindico: {
     nome: 'O SÍNDICO',
     regra: 'Apague TUDO antes de ele olhar.',
     dica: 'Molho de chaves e chinelo arrastando no corredor? Aperta R e fica no escuro, sem lanterna, até a luz dele ir embora.',
+    faz: 'APAGUE TUDO', tecla: 'R', toque: 'APAGAR', sinal: 'chaves e chinelo arrastando', ate: 'Fique no escuro, sem lanterna, até ele sair.',
     morte: 'MULTA POR LUZ ACESA',
   },
 };
@@ -68,6 +73,8 @@ export const NOITES = [
 
 // Consumo da bateria do PC, em % por segundo.
 export const GASTO = { base: 0.26, pc: 0.4, liveAberta: 0.18, lanterna: 1.1, porta: 0.9, escuro: 1.7 }; // escuro = recarga com tudo apagado: é o único jeito de ganhar bateria de volta
+export const VOLTA = 0.4; // bicho espantado antes de atacar volta mais cedo que o normal
+export const BRAVO = 0.75; // chance de o espantado voltar por fora, sem passar pelas lives
 export const PERDA = 4; // subs que vão embora quando um streamer é levado
 
 // Pontos do quarto usados nos pedidos do chat

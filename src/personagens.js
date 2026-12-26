@@ -38,8 +38,12 @@ const POSE = {
   },
 };
 
+// Quem recebe a mensagem obedece na hora: quanto dura cada reação, e quando o bicho começa a sumir (início, duração)
+const OBEDECE = { olho: 3.4, luz: 2.8, porta: 3.2, parado: 3.1, cuidado: 2.6 }, SOME = { luz: [0.22, 0.45], olho: [0.24, 0.3], porta: [0.1, 0.34], parado: [0.2, 0.5] };
+const XLIVE = [40, 80], PORTA_LIVE = [41.13, 78.88], volta = (a) => Math.atan2(S(a), C(a));
+
 export class Elenco {
-  constructor(motor) { this.m = motor; this.rosto = motor.cam.position.clone(); this.chao = { entregador: motor.mancha(0.5), lurker: motor.mancha(0.42), moderadora: motor.mancha(0.68), lag: motor.mancha(0.42), sindico: motor.mancha(0.52) }; this.t = 0; this.ataque = null; this.some = { vovo: 0, mari: 0 }; this.fase = 0; this.vai = 0; this.luzS = null; this.reacao = null; this._a = this.rosto.clone(); this._b = this.rosto.clone(); }
+  constructor(motor) { this.m = motor; this.rosto = motor.cam.position.clone(); this.chao = { entregador: motor.mancha(0.5), lurker: motor.mancha(0.42), moderadora: motor.mancha(0.68), lag: motor.mancha(0.42), sindico: motor.mancha(0.52) }; this.t = 0; this.ataque = null; this.some = { vovo: 0, mari: 0 }; this.fase = 0; this.vai = 0; this.luzS = null; this.reacao = null; this.sumindo = {}; this.relogio = [0, 7.3, 3.1]; this.batida = [0, 0]; this.recuo = {}; this.giro = []; this.calmo = false; this._a = this.rosto.clone(); this._b = this.rosto.clone(); }
   p(id) { return this.m.pessoas[id]; }
   _em(id, x, y, z, ry, sala) { const p = this.p(id), r = p.raiz; r.visible = true; r.position.set(x, y, z); r.rotation.set(0, ry, 0); const c = this.chao[id]; c.visible = y < 0.9 && !this.ataque; c.position.set(x, 0.012, z); if (p.sala !== sala) { p.sala = sala; this.m.mudarSala(p.mat, sala); } }
 
@@ -54,7 +58,7 @@ export class Elenco {
       if (id === 'entregador' && b.fase !== 'longe') { this._corredor(p, b, dt, g); continue; }
       if (b.local === LOCAL.FORA) continue;
       if (b.local < LOCAL.QUARTO) {
-        const q = POSES[id][b.local][b.lugar || 0], sala = SALA_DA_LIVE[b.local], y = id === 'lurker' ? 0.84 : 0; if (g.perigo?.id === id) { this._cerca(id, g.perigo, q, y, sala); continue; } this._em(id, q[0], y, q[1], q[2], sala); POSE[id].parado(p.P, t, b.local);
+        const r = (this.recuo[id] = lerp(this.recuo[id] || 0, b.perto ? -0.9 : b.avisado ? 1 : 0, Math.min(1, dt * 7))), q0 = POSES[id][b.local][b.lugar || 0], q = b.local < 2 ? [q0[0], q0[1] + r * 0.45, q0[2]] : q0, sala = SALA_DA_LIVE[b.local], y = id === 'lurker' ? 0.84 : 0; if (g.perigo?.id === id) { this._cerca(id, g.perigo, q, y, sala); continue; } this._em(id, q[0], y, q[1], q[2], sala); POSE[id].parado(p.P, t, b.local);
         if (id === 'lurker' && b.local === 2) { p.raiz.position.y = 0.84; }
         continue;
       }
@@ -62,7 +66,7 @@ export class Elenco {
       else if (id === 'moderadora') this._moderadora(p, b, yaw, t);
       else if (id === 'lag') this._lag(p, b, t);
     }
-    this._sindico(dt, g); this._vulto(dt, g);
+    this._sumir(dt, g); this._sindico(dt, g); this._vulto(dt, g);
   }
 
   // Bicho chegando nas costas do outro streamer: quanto mais perto, menos tempo falta
@@ -82,7 +86,26 @@ export class Elenco {
     const u = p.mat.uniforms; u.uSome.value = 0; u.uGl.value = 0; u.uOlho.value = 2.4 + S(t * 23) * S(t * 7) * 0.3; u.uBrilho.value = 1;
     p.P.cabeca.updateWorldMatrix(true, false); const a = this._a.set(0, 0.172, 0.2).applyMatrix4(p.P.cabeca.matrixWorld), b = this._b.set(0, 0.172, 1.2).applyMatrix4(p.P.cabeca.matrixWorld).sub(a).normalize(); this.luzS = { o: [a.x, a.y, a.z], d: [b.x, b.y, b.z], w: w * (S(t * 31) * S(t * 9.7) > 0.8 ? 0.55 : 1) };
   }
-  reage(live, aviso) { this.reacao = { live, aviso, t: 0 }; } // o que o Vovô e a Mari fazem quando leem a mensagem
+  // O Vovô e a Mari leem a mensagem e fazem o que ela manda, tenha bicho ali ou não
+  reage(live, aviso) {
+    const r = Object.keys(POSE).map((id) => this.p(id).raiz).find((q) => q.visible && Math.abs(q.position.x - XLIVE[live]) < 3); this.reacao = { live, aviso, t: 0, x: aviso !== 'porta' && r ? r.position.x : PORTA_LIVE[live], z: aviso !== 'porta' && r ? r.position.z : 3 };
+  }
+  // O bicho já saiu da partida: aqui ele só termina de desaparecer, no ponto em que estava
+  espanta(id, live, aviso) {
+    const r = this.p(id).raiz, q = POSES[id][live]?.[0]; if (!q) return; const aqui = Math.abs(r.position.x - q[0]) < 3, o = aqui ? r.position : { x: q[0], y: id === 'lurker' ? 0.84 : 0, z: q[1] };
+    this.sumindo[id] = { live, aviso, t: 0, x: o.x, y: o.y, z: o.z, ry: aqui ? r.rotation.y : q[2] };
+  }
+  _sumir(dt, g) {
+    for (const [id, f] of Object.entries(this.sumindo)) {
+      const p = this.p(id), u = p.mat.uniforms, [a, d] = SOME[f.aviso], k = clamp(((f.t += dt) - a) / d), t = this.t, s = suave(k); if (k >= 1 || !g?.energia || g.bichos[id].local !== LOCAL.FORA) { delete this.sumindo[id]; continue; }
+      let { x, y, z } = f; u.uSome.value = s; u.uOlho.value = 1 + k;
+      if (id === 'lurker') { POSE.lurker.luz(p.P, t, 1); x += S(t * 61) * 0.03; z += s * 0.7; u.uBrilho.value = 1 + k; } // a luz queima
+      else if (id === 'entregador') { x = lerp(x, PORTA_LIVE[f.live] ?? x - 1, s); y = lerp(y, 0, s); z = lerp(z, 3.7, s); POSE.entregador.anda(p.P, k * 9); u.uSome.value = suave((k - 0.45) / 0.55); } // sai de costas antes de a porta bater
+      else if (id === 'moderadora') { POSE.moderadora.parado(p.P, t); y -= s * 0.35; u.uBrilho.value = 1 - 0.9 * s; } // ninguém olhando: ela apaga
+      else { const e = Math.floor(k * 6) / 6; POSE.lag.parado(p.P, t * 5); x += (((Math.floor(k * 9) * 7) % 5) - 2) * 0.11; u.uGl.value = 1 + k * 2; u.uSome.value = e; } // trava, quebra em pedaços e cai
+      this._em(id, x, y, z, f.ry, SALA_DA_LIVE[f.live]); this.chao[id].visible = false;
+    }
+  }
 
   // Aparição de susto: some sozinha e não faz parte da partida
   vulto(id, x, y, z, ry, dur, sala) { this.vt = { id, x, y, z, ry, T: dur, sala }; }
@@ -91,10 +114,29 @@ export class Elenco {
   _streamers(yaw, dt = 0) {
     const t = this.t, { zetti, mari, vovo } = this.m.pessoas;
     zetti.raiz.rotation.y = PI - yaw; this.m.cadeira.rotation.y = -yaw; rx(zetti.P.cabeca, 0.05 + S(t * 0.8) * 0.02, S(t * 0.37) * 0.06, S(t * 0.5) * 0.03); rx(zetti.P.tronco, S(t * 1.5) * 0.007);
-    rx(mari.P.cabeca, 0.02 + S(t * 1.9) * 0.05, S(t * 0.7) * 0.2 + S(t * 2.3) * 0.05, S(t * 1.1) * 0.1); rx(mari.P.tronco, 0.02 + S(t * 1.3) * 0.02, S(t * 0.6) * 0.06);
-    rx(vovo.P.cabeca, 0.13 + S(t * 0.5) * 0.09, S(t * 0.27) * 0.16, S(t * 0.33) * 0.05); rx(vovo.P.tronco, 0.04 + S(t * 1.1) * 0.012);
-    const q = this.reacao; if (q && (q.t += dt) > 2.8) this.reacao = null; else if (q && q.t > 0.35) { const P = (q.live ? mari : vovo).P, k = suave((q.t - 0.35) * 5) * suave((2.8 - q.t) * 3); if (q.aviso === 'olho') rx(P.cabeca, 0.5 * k, 0, 0); else if (q.aviso === 'parado') rx(P.cabeca, 0.05, 0, 0); else if (q.aviso === 'cuidado') rx(P.cabeca, 0, S(q.t * 6) * 0.7 * k, 0); else rx(P.cabeca, 0, (q.aviso === 'porta' ? -1 : 1) * 1.15 * k, 0.1 * k); }
+    if (this.reacao && (this.reacao.t += dt) > OBEDECE[this.reacao.aviso]) this.reacao = null;
+    [vovo, mari, zetti].forEach((p, i) => this._pessoa(p, i, dt));
     mari.raiz.visible = !this.some.mari; vovo.raiz.visible = !this.some.vovo;
+  }
+
+  // i: 0 = Vovô, 1 = Mari, 2 = Zetti (só pisca)
+  _pessoa({ P, raiz }, i, dt) {
+    const q = this.reacao?.live === i ? this.reacao : null, a = q?.aviso, T = q ? OBEDECE[a] : 1, k = q ? suave((q.t - 0.04) / 0.2) * suave((T - q.t) / 0.45) : 0; if (a !== 'parado') this.relogio[i] += dt; const t = this.relogio[i]; // "não se mexe": até a respiração para
+    const pisca = (t * 0.27 + i * 0.4) % 1; let palp = pisca < 0.035 ? S((pisca / 0.035) * PI) : 0;
+    if (i < 2) {
+      const cab = i ? [0.02 + S(t * 1.9) * 0.05, S(t * 0.7) * 0.2 + S(t * 2.3) * 0.05, S(t * 1.1) * 0.1] : [0.13 + S(t * 0.5) * 0.09, S(t * 0.27) * 0.16, S(t * 0.33) * 0.05], tr = i ? [0.02 + S(t * 1.3) * 0.02, S(t * 0.6) * 0.06] : [0.04 + S(t * 1.1) * 0.012, 0]; let corpo = 0, luz = 1, zoom = 0; const para = (n, x, y, z) => { cab[0] = lerp(cab[0], x, n); cab[1] = lerp(cab[1], y, n); cab[2] = lerp(cab[2], z, n); };
+      if (a === 'olho') { palp = Math.max(palp, suave((q.t - 0.05) / 0.12) * suave((T - 0.35 - q.t) / 0.15)); para(k, 0.1 + S(this.t * 21) * 0.012, 0, S(this.t * 17) * 0.012); tr[0] += 0.06 * k; zoom = 1; const e = clamp((q.t - 0.12) / 0.5); luz = 1 - 0.82 * S(e * PI); } // fecha com força; a sala pisca junto
+      else if (a === 'luz' || a === 'porta') { // gira na cadeira e olha para trás de verdade
+        const g = volta(Math.atan2(q.x - XLIVE[i], q.z) - PI); corpo = clamp(g * 0.45, -1.15, 1.15) * k; para(k, -0.04, clamp(g * 0.5, -1.3, 1.3), 0.05); palp = 0;
+        if (a === 'luz' && q.t > 0.16) { const e = Math.exp(-(q.t - 0.16) * 1.5) * suave((T - q.t) / 0.4); luz = 1 + (this.calmo ? 0.9 : 3) * e * (this.calmo || q.t > 0.42 || S(q.t * 95) > -0.2 ? 1 : 0.35); }
+      } else if (a === 'parado') { para(k, 0.03, 0, 0); tr[0] = lerp(tr[0], -0.03, k); tr[1] *= 1 - k; palp = 0; zoom = 0.5; if (!this.calmo && q.t > 0.2 && q.t < 0.7) luz = S(q.t * 71) > 0 ? 1.25 : 0.55; }
+      else if (a === 'cuidado') { const l = S(clamp((q.t - 0.1) / 2) * PI * 2); corpo = l * 0.7 * k; para(k, -0.02, l * 1.25, 0); tr[0] -= 0.1 * k; palp = 0; } // leva um susto e olha para os dois lados
+      const v0 = (this.giro[i] ||= [corpo, ...cab]), n = Math.min(1, dt * 24); [corpo, ...cab].forEach((x, j) => { v0[j] += (x - v0[j]) * n; }); // uma ordem em cima da outra não dá tranco
+      raiz.rotation.y = PI + v0[0]; rx(P.tronco, tr[0], tr[1]); rx(P.cabeca, v0[1], v0[2], v0[3]); this.m.luzLive[i] = luz; this.m.zoomLive[i] += (zoom * (q ? suave((T - q.t) / 0.5) : 0) - this.m.zoomLive[i]) * Math.min(1, dt * 9);
+      if (a === 'porta' && q.t > 0.3) this.batida[i] = Math.max(this.batida[i], 3.6 - q.t); else this.batida[i] = Math.max(0, this.batida[i] - dt);
+      const f = this.m.portasLive[i], v = f.userData, alvo = this.batida[i] > 0 ? 1 : 0; v.k = clamp((v.k || 0) + (alvo ? dt / 0.13 : -dt / 0.9)); f.visible = v.k > 0; f.rotation.y = lerp(v.giro[0], v.giro[1], suave(v.k));
+    }
+    const o = P.palpebras; if (o) { o.visible = palp > 0.03; o.rotation.x = lerp(-1.35, 0, palp); }
   }
 
   _corredor(p, b, dt, g) {
@@ -134,7 +176,7 @@ export class Elenco {
   }
   // Apagão: ele fica parado na porta, o rosto acendendo e apagando no ritmo da caixinha
   naPorta(t) { const k = S(t * 2.1) * S(t * 5.3) > -0.25 ? 1 : 0.05; this._em('entregador', 1.12, 0, 3.12, PI + 0.32, 'quarto'); const p = this.p('entregador'); POSE.entregador.parado(p.P, t); p.mat.uniforms.uOlho.value = 2.6 * k; p.mat.uniforms.uBrilho.value = 1.8; p.mat.uniforms.uSome.value = 0; }
-  parar() { this.vai = 0; this.luzS = null; this.reacao = null; this.vt = null; this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
+  parar() { this.vai = 0; this.luzS = null; this.reacao = null; this.sumindo = {}; this.recuo = {}; this.giro = []; this.batida = [0, 0]; this.m.luzLive = [1, 1]; this.m.zoomLive = [0, 0]; for (const f of this.m.portasLive) { f.userData.k = 0; f.visible = false; } this.vt = null; this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
   exibir(id, x, y, z, ry, sala = 'quarto', t = this.t) { this._em(id, x, y, z, ry, sala); POSE[id].parado(this.p(id).P, t); }
 }
 export { POSE };

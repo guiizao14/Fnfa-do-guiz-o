@@ -30,7 +30,7 @@ export class PC {
     this.cheias = this._cheias(); u.uCheia.value = this.cheias.azul; this.zerar(); this._ui(); this._chat(); this._info({}); this._alerta({ n: 'pudim_br', v: 5, t: 'salve' });
     for (const t of [this.ui.t, this.chat.t, this.info.t, this.al.t, ...Object.values(this.cheias)]) motor.subir(t);
   }
-  zerar() { this.aberta = -1; this.msgs = []; this.cur = [0.42, 0.5]; this.alT = 0; this.alDur = 0; this.trava = [0, 0, 0, 0]; this.travaFixa = 0; this.bugT = 0; this.bugF = 0; this.cheiaT = 0; this.view = 530; this.vendo = 530; this.pico = 530; this.total = 0; this.mal = null; this.baniu = false; this.ped = null; this.digita = null; this.pInfo = 0; this.pChat = 0; this.sujoChat = true; this.sobre = -2; this.fora = []; this.aviso = null; this.mudoT = 0; this.sos = null; this.luzT = 0; this.u.uSos.value.set(-1, 0); this.u.uAlOn.value = 0; this.u.uCheiaMix.value.set(0, 0); this.u.uBug.value = 0; this.u.uAberta.value.x = -1; this._ui(); }
+  zerar() { this.aberta = -1; this.msgs = []; this.cur = [0.42, 0.5]; this.alT = 0; this.alDur = 0; this.trava = [0, 0, 0, 0]; this.travaFixa = 0; this.bugT = 0; this.bugF = 0; this.cheiaT = 0; this.view = 530; this.vendo = 530; this.pico = 530; this.total = 0; this.mal = null; this.baniu = false; this.ped = null; this.digita = null; this.pInfo = 0; this.pChat = 0; this.sujoChat = true; this.sobre = -2; this.fora = []; this.aviso = null; this.mudoT = 0; this.sos = null; this.feito = null; this.luzT = 0; this.u.uSos.value.set(-1, 0); this.u.uAlOn.value = 0; this.u.uCheiaMix.value.set(0, 0); this.u.uBug.value = 0; this.u.uAberta.value.x = -1; this._ui(); }
 
   _ui() {
     const { g } = this.ui; g.clearRect(0, 0, L, A); g.fillStyle = '#0e0c16'; g.fillRect(0, 0, L, A); g.fillStyle = '#17142a'; g.fillRect(0, 0, L, 38);
@@ -38,13 +38,15 @@ export class PC {
     for (const [x, c] of [[1200, '#4a4560'], [1226, '#4a4560'], [1252, '#d0304a']]) { g.fillStyle = c; g.beginPath(); g.arc(x, 19, 6, 0, 7); g.fill(); }
     const rot = (r, i, gr) => { const c = CANAIS[i], [x, y, w, h] = r, s = gr ? 1.25 : 1, caiu = this.fora.includes(i), pede = this.sos?.live === i; g.clearRect(x, y, w, h);
       if (caiu) { g.fillStyle = '#08070d'; g.fillRect(x, y, w, h); g.fillStyle = 'rgba(255,255,255,.045)'; for (let k = 0; k < 260; k++) g.fillRect(x + ((k * 7919) % 997) / 997 * w, y + ((k * 104729) % 991) / 991 * h, 14, 1.5); tx(g, 'TRANSMISSÃO ENCERRADA', x + w / 2, y + h * 0.46, `800 ${19 * s}px ${F}`, '#c9c2dd', 'center'); tx(g, 'ninguém avisou a tempo', x + w / 2, y + h * 0.46 + 24 * s, `${13 * s}px ${F}`, '#ff5a70', 'center'); }
-      if (pede) { const lw = 190 * s; cx(g, x + w / 2 - lw / 2, y + 8, lw, 24 * s, 5, '#ff1f3d'); tx(g, 'PEDINDO SOCORRO', x + w / 2, y + 8 + 17 * s, `800 ${13.5 * s}px ${F}`, '#fff', 'center'); }
+      const sl = this.feito?.live === i && !caiu ? this.feito : null; if (sl) { const f = `800 ${14 * s}px ${F}`; g.font = f; const lw = Math.min(w - 170 * s, g.measureText(sl.t).width + 26 * s); cx(g, x + w / 2 - lw / 2, y + 8, lw, 27 * s, 5, sl.c); tx(g, sl.t, x + w / 2, y + 8 + 19 * s, f, '#fff', 'center', lw - 12); }
+      if (pede && !sl) { const lw = 190 * s; cx(g, x + w / 2 - lw / 2, y + 8, lw, 24 * s, 5, '#ff1f3d'); tx(g, 'PEDINDO SOCORRO', x + w / 2, y + 8 + 17 * s, `800 ${13.5 * s}px ${F}`, '#fff', 'center'); }
       if (!caiu) cx(g, x + 8, y + 8, 62 * s, 19 * s, 4, '#e0203c'); g.fillStyle = '#fff'; g.beginPath(); if (!caiu) g.arc(x + 17 * s, y + 17.5 * s, 3.4 * s, 0, 7); g.fill(); tx(g, caiu ? '' : 'AO VIVO', x + 24 * s, y + 21.7 * s, `700 ${10.5 * s}px ${F}`, '#fff');
       const b = 34 * s; g.fillStyle = 'rgba(8,6,16,.72)'; g.fillRect(x, y + h - b, w, b); g.fillStyle = c.cor; g.fillRect(x, y + h - b, 3.5, b); tx(g, c.nome, x + 12, y + h - b + 14.5 * s, `700 ${13 * s}px ${F}`, '#fff'); tx(g, c.titulo, x + 12, y + h - b + 28 * s, `${10.5 * s}px ${F}`, '#bdb6d4', 'left', w - 24); g.strokeStyle = '#2b2542'; g.lineWidth = 1.5; g.strokeRect(x - 0.7, y - 0.7, w + 1.4, h + 1.4); };
     if (this.aberta < 0) RET.grade.forEach((r, i) => { rot(r, i, false); if (this.sobre === i) { g.strokeStyle = '#a56bff'; g.lineWidth = 3; g.strokeRect(r[0], r[1], r[2], r[3]); } });
     else { rot(RET.aberta, this.aberta, true); const q = RET.fecha; cx(g, q[0], q[1], q[2], q[3], 5, this.sobre === 9 ? '#a56bff' : 'rgba(20,16,34,.9)'); tx(g, '⊞ 4', q[0] + 24, q[1] + 19, `700 14px ${F}`, '#fff', 'center'); this._mensagens(g); }
     this.ui.t.needsUpdate = true;
   }
+  selo(live, t, c) { this.feito = { live, t, c, T: 2.6 }; this._ui(); } // resultado da mensagem, em cima da live
   temMsg() { return this.aberta >= 0 && this.aberta < 3 && !this.fora.includes(this.aberta); }
   _mensagens(g) {
     if (!this.temMsg()) return; const mudo = this.mudoT > 0, bt = (r, k, t, cod, off) => { const [x, y, w, h] = r, em = this.sobre === cod && !off; cx(g, x, y, w, h, 7, off ? 'rgba(24,20,38,.86)' : em ? '#a56bff' : 'rgba(74,38,140,.93)'); g.strokeStyle = off ? '#3a3352' : em ? '#fff' : '#b48cff'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, h, 7); g.stroke(); cx(g, x + 8, y + 14, 22, 22, 4, off ? '#2b2542' : 'rgba(0,0,0,.38)'); tx(g, k, x + 19, y + 30, `800 14px ${FM}`, off ? '#6f6890' : '#e6d8ff', 'center'); tx(g, t, x + 35, y + 31, `800 14.5px ${F}`, off ? '#6f6890' : '#fff', 'left', w - 45); };
@@ -104,6 +106,7 @@ export class PC {
   atualizar(dt, { noPc, partida, horaTxt, lag = 0, reduz = false }) {
     const u = this.u, ag = performance.now(); u.uPerto.value = noPc ? 1 : 0; u.uCursor.value.set(this.cur[0], this.cur[1], noPc ? 1 : 0);
     if (noPc) { const s = this.alvo(); if (s !== this.sobre) { this.sobre = s; this._ui(); } }
+    if (this.feito && (this.feito.T -= dt) <= 0) { this.feito = null; this._ui(); }
     { const so = partida?.perigo, sl = so ? so.live : -1; if ((this.sos?.live ?? -1) !== sl) { this.sos = so ? { live: sl } : null; this._ui(); } u.uSos.value.set(sl, so ? clamp(so.t / so.dur) : 0); const m = this.mudoT > 0, lz = Math.ceil(this.luzT); this.mudoT = partida ? partida.mudez : 0; this.luzT = partida ? Math.max(0, partida.luzCorr) : 0; if (this.temMsg() && (this.aberta === 2 ? Math.ceil(this.luzT) !== lz : m !== this.mudoT > 0)) this._ui(); }
     this.bugT -= dt; if (this.bugT <= 0) this.bugF = Math.max(0, this.bugF - dt * 4); u.uBug.value = Math.max(this.bugF * (reduz ? 0.5 : 1), lag * 0.35);
     for (let i = 0; i < 4; i++) { this.trava[i] = Math.max(0, this.trava[i] - dt * 0.9); u.uTrava.value.setComponent(i, Math.max(this.trava[i], this.travaFixa === i + 1 ? 0.8 : 0, lag)); }
