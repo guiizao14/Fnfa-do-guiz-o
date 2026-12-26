@@ -273,7 +273,9 @@ class Jogo {
   // O Zetti lê em voz alta a mesma mensagem que acabou de aparecer no chat. Voz dele, tirada das lives.
   corte(i) {
     const c = F.CORTES[i], m = F.daPessoa(c); this.pc.diz(m); this.tCorte = 24 + R() * 22;
-    this.em(1, () => { if (!this.calmo() || !this.p.energia) return; m.lida = true; this.pc.sujoChat = true; this.vozZ = this.tocar('corte' + i, { bus: 'ui', vol: 0.85 }); this.legenda('você lê: “' + c.t + '”', null, (c.d || 2.4) + 0.5, 0); this.em((c.d || 2.4) + 0.4, () => { m.lida = false; this.pc.sujoChat = true; }); });
+    this.em(1, () => { if (!this.calmo() || !this.p.energia) return; m.lida = true; this.pc.sujoChat = true; this.vozZ = this.tocar('corte' + i, { bus: 'ui', vol: 0.85 }); this.legenda('você lê: “' + c.t + '”', null, c.r ? c.rd + 0.3 : c.d + 0.5, 0);
+      if (c.r) this.em(c.rd, () => { if (!this.vozZ?.vivo) return; this.legenda('você responde: “' + c.r + '”', null, c.d - c.rd + 1.2, 0); this.em(c.d - c.rd + 0.3, () => { if (this.calmo()) this.pc.diz(F.risada()); }); }); // o chat ri da resposta
+      this.em(c.d + 0.4, () => { m.lida = false; this.pc.sujoChat = true; }); });
   }
   calmo() { return !!this.p && !this.p.exclusivo && IDS.every((i) => this.p.bichos[i].local !== LOCAL.QUARTO) && this.p.bichos.entregador.fase === 'longe'; } // nunca por cima de um barulho que decide a partida
   _le(i) {

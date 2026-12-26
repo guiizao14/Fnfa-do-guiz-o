@@ -1,6 +1,6 @@
 // Chat e donates. Os nomes daqui são inventados (sorteados por partes). As pessoas de verdade ficam em reais.js, só com mensagens que elas mandaram mesmo.
 import { LOCAL } from './regras.js';
-import { CHAT_REAL, CORTES } from './reais.js';
+import { CHAT_REAL, COMUNS, CORTES } from './reais.js';
 export { CORTES };
 const R = Math.random, um = (a) => a[(R() * a.length) | 0];
 const A = ['pudim', 'capiva', 'juquinha', 'zecaneta', 'nandoca', 'tatu', 'farofa', 'pinguim', 'xicara', 'biscoito', 'tamandua', 'soneca', 'pastel', 'gengibre', 'lagartixa', 'cuscuz', 'moranga', 'abajur', 'paçoca', 'ornitorrinco', 'chinelo', 'mingau', 'jabuti', 'tapioca', 'sabugo', 'goiaba', 'trovao', 'vagalume'];
@@ -15,6 +15,11 @@ export function real(q) { // uma mensagem real que combina com o momento
   const v = CHAT_REAL.filter((m) => m.q === q && !jaFoi.includes(m)); if (!v.length) return null;
   const m = um(v); jaFoi.push(m); if (jaFoi.length > CHAT_REAL.length * 0.4) jaFoi.shift(); return daPessoa(m);
 }
+// As mensagens mais mandadas do chat dele: quanto mais repetida nas lives, mais aparece aqui (com um freio, senão era só "kkkkk")
+const roleta = []; { let s = 0; for (const m of COMUNS) roleta.push((s += m.c ** 0.7)); } let ultima = '';
+export function comum() { let i; do { const x = R() * roleta[roleta.length - 1]; i = roleta.findIndex((s) => x < s); } while (COMUNS[i].t.toLowerCase() === ultima); ultima = COMUNS[i].t.toLowerCase(); return daPessoa({ n: um(COMUNS[i].n), t: COMUNS[i].t }); }
+const RISOS = COMUNS.filter((m) => /^k{5,}$/i.test(m.t));
+export const risada = () => { const m = um(RISOS); return daPessoa({ n: um(m.n), t: m.t }); };
 const ouReal = (q, k, f) => (R() < k && real(q)) || f();
 
 export const CANAIS = [
@@ -59,7 +64,7 @@ const NO_QUARTO = {
 const ALIVIO = ['mds que susto', 'KKKKKKKKKKKKK', 'clipa isso', 'CLIPAAAA', 'ele foi embora?', 'quase morri aqui', 'to tremendo', 'zetti é brabo', 'F coração'];
 const BAIXA = ['zetti tua luz ta piscando', 'olha a bateria', 'desliga a lanterna', 'vai cair a luz ai', 'sai do pc um pouco pra recarregar'];
 
-export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (l === 3) { const m = R() < 0.82 && real(); if (m) return m; } const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
+export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (l === 3) { const x = R(), m = x < 0.4 ? comum() : x < 0.88 && real(); if (m) return m; } const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
 export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return ouReal({ lurker: 'quarto', lag: 'travou' }[id] || '-', 0.45, () => ({ l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' })); const x = ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
 const PED = {
   janela: ['ilumina a janela rapidao', 'joga a lanterna na janela aí', 'tem alguem na janela?? ilumina'], armario: ['mostra dentro do guarda-roupa', 'lanterna no guarda-roupa, confia', 'o guarda-roupa mexeu, ilumina ele'],

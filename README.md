@@ -35,7 +35,7 @@ No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 - **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
 - **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e aperte E para segurar.
 - **A gaveta do criado-mudo** tem alguma coisa. Nem sempre é boa.
-- **O chat é de verdade.** Boa parte das mensagens foi mandada mesmo por quem acompanha o Zetti, e aparece na hora certa: quando a luz pisca, quando algo trava, quando você ignora um pedido. De vez em quando ele lê uma delas em voz alta, com a voz gravada nas lives.
+- **O chat é de verdade.** Boa parte das mensagens foi mandada mesmo por quem acompanha o Zetti: as mais repetidas nas lives são as que mais aparecem, e outras vêm na hora certa, quando a luz pisca, quando algo trava, quando você ignora um pedido. De vez em quando ele lê uma delas em voz alta e responde, com a voz gravada nas lives.
 - Há segredos escondidos no quarto, no chat e no relógio.
 
 ## Os bichos
@@ -63,7 +63,7 @@ São 6 noites, mais uma noite personalizada. Em *Opções* dá para reduzir os f
 
 - Gráficos em WebGL com [three.js](https://threejs.org). Luz e sombras do cenário são calculadas antes e gravadas, por isso o jogo é leve. Se o PC não der conta, a resolução baixa sozinha para manter os 60 fps.
 - Modelos, texturas, sons e músicas são originais, feitos por código neste repositório. A voz que lê as donates comuns foi gerada no ElevenLabs.
-- Alguns títulos, parte do chat e a voz do Zetti lendo mensagens vêm das lives públicas dele. Está tudo em [`src/reais.js`](src/reais.js), com o que fazer para tirar alguém. Pessoas reais só aparecem com mensagens que mandaram mesmo; o resto do chat usa nomes inventados.
+- Alguns títulos, parte do chat e a voz do Zetti lendo e respondendo mensagens vêm das lives públicas dele, com autorização dele. Está tudo em [`src/reais.js`](src/reais.js), com o que fazer para tirar alguém. Pessoas reais só aparecem com mensagens que mandaram mesmo; o resto do chat usa nomes inventados.
 
 ```
 npm install
@@ -83,4 +83,4 @@ npm run tudo       # refaz modelos, luz, sons e o jogo (demora; precisa do ffmpe
 
 ## Avisos
 
-Jogo de fã, feito para o streamer zetti, sem ligação com a Twitch nem com outros jogos. Os nomes e as mensagens do chat são inventados. Tem sustos, sons altos e luzes piscando.
+Jogo de fã, feito para o streamer zetti, sem ligação com a Twitch nem com outros jogos. A história é inventada. Tem sustos, sons altos e luzes piscando.
