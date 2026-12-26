@@ -38,7 +38,7 @@ export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro =
     else if (p.portaFechada && !ativo.entregador) { e.modo = 'quarto'; alvo = PORTA_POS; }
     else {
       // alterna entre vigiar as lives e descansar a bateria
-      pc -= dt;
+      pc -= dt; if (estilo === 'semPc') { e.modo = 'quarto'; e.live = -1; pc = 9; }
       if (pc <= 0) { e.modo = e.modo === 'pc' ? 'quarto' : 'pc'; pc = e.modo === 'pc' ? 6 + rng() * 5 : 3 + rng() * 3; e.live = e.modo === 'pc' ? Math.floor(rng() * 4) : -1; e.mexeu += 0.2; }
     }
     if (mexer && alvo) {
@@ -93,7 +93,7 @@ test('LAG: parado sobrevive, mexer mata', () => {
   for (const mexe of [false, true]) {
     const p = new Partida({ niveis: { lag: 10 }, rng: semente(3) }); const e = entradaVazia(); let saiu = false;
     p.emitir = (t) => { if (t === 'saiu') saiu = true; };
-    while (!p.fim && !saiu && p.t < 200) { e.mexeu = mexe && p.bichos.lag.fase === 'presente' ? 0.05 : 0; p.passo(1 / 60, e); }
+    while (!p.fim && !saiu && p.t < 200) { e.modo = p.exclusivo ? 'quarto' : 'pc'; e.mexeu = mexe && p.bichos.lag.fase === 'presente' ? 0.05 : 0; p.passo(1 / 60, e); }
     assert.equal(saiu, !mexe); if (mexe) assert.equal(p.fim.por, 'lag');
   }
 });
@@ -101,7 +101,7 @@ test('MODERADORA: olhos fechados salva, abertos bane', () => {
   for (const fecha of [true, false]) {
     const p = new Partida({ niveis: { moderadora: 10 }, rng: semente(4) }); const e = entradaVazia(); let saiu = false;
     p.emitir = (t) => { if (t === 'saiu') saiu = true; };
-    while (!p.fim && !saiu && p.t < 200) { e.olhos = fecha && p.exclusivo === 'moderadora'; p.passo(1 / 60, e); }
+    while (!p.fim && !saiu && p.t < 200) { e.modo = p.exclusivo ? 'quarto' : 'pc'; e.olhos = fecha && p.exclusivo === 'moderadora'; p.passo(1 / 60, e); }
     assert.equal(saiu, fecha);
   }
 });
@@ -113,3 +113,6 @@ test('apagão: acaba a energia, desliga a porta e termina em morte ou amanhecer'
   const q = new Partida({ noite: 0, rng: semente(9) }); q.t = HORA_SEG * 6 - 3; q.hora = 5; q.bateria = 0.001; while (!q.fim) q.passo(1 / 60, { ...e, lanterna: true });
   assert.equal(q.fim.tipo, 'vitoria');
 });
+
+test('nunca usar o PC esvazia a live e perde', () => { for (let n = 0; n < NOITES.length; n++) { let v = 0, vazia = 0; for (let s = 1; s <= 25; s++) { const { p } = jogar({ noite: n, seed: s * 131, reacao: 0.5, estilo: 'semPc' }); if (p.fim.tipo === 'vitoria') v++; if (p.fim.motivo === 'vazia') vazia++; } assert.equal(v, 0, `noite ${n + 1}: ${v} vitórias sem PC`); assert.ok(vazia > 0); } });
+test('sair do PC por pouco tempo não esvazia a live', () => { const p = new Partida({ noite: 2, niveis: { entregador: 0, lurker: 0, moderadora: 0, lag: 0 } }), e = entradaVazia(); for (let k = 0; k < 8; k++) { e.modo = 'quarto'; for (let i = 0; i < 15 * 30; i++) p.passo(1 / 30, e); e.modo = 'pc'; for (let i = 0; i < 5 * 30; i++) p.passo(1 / 30, e); } assert.equal(p.fim, null); assert.ok(p.publico > 0.9, String(p.publico)); });

@@ -12,7 +12,7 @@ export const ESCONDERIJOS = [
   { id: 'guarda-roupa', pos: [1.6, 1.42, 1.22], onde: 'no guarda-roupa' },
   { id: 'cortina', pos: [-1.98, 1.36, 1.12], onde: 'atrás da cortina' },
   { id: 'cama', pos: [-1.62, 1.02, 2.35], onde: 'em cima da cama' },
-  { id: 'canto', pos: [1.98, 1.62, 2.72], onde: 'no canto da porta' },
+  { id: 'canto', pos: [1.98, 1.12, 2.72], onde: 'no canto da porta' },
   { id: 'teto', pos: [-0.35, 2.12, 2.75], onde: 'no teto' },
 ];
 
@@ -58,6 +58,9 @@ export const NOITES = [
 
 // Consumo da bateria do PC, em % por segundo.
 export const GASTO = { base: 0.09, pc: 0.24, liveAberta: 0.12, lanterna: 1.0, porta: 0.7, recarga: 0.34 };
+
+// Segundos longe do PC até a live esvaziar (noite 1, noite 6), depois de 6 s de tolerância.
+export const PLATEIA = [46, 30];
 
 export const yawPara = (p) => Math.atan2(p[0] - CABECA[0], -(p[2] - CABECA[2]));
 export const pitchPara = (p) => Math.atan2(p[1] - CABECA[1], Math.hypot(p[0] - CABECA[0], p[2] - CABECA[2]));

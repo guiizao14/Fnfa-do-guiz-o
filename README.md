@@ -42,6 +42,8 @@ Eles também aparecem nas outras lives, o chat comenta, e às vezes chega uma do
 
 A bateria do PC gasta enquanto você usa o PC, a lanterna e a porta fechada. Fora do PC ela recarrega. Abaixo de 20% a luz da casa pisca e o PC avisa **"a luz da casa vai cair"**. Em 0%, **a energia da casa caiu**.
 
+Mas não demore: longe do PC a live esvazia. Se todo mundo sair, só um continua assistindo.
+
 São 6 noites, mais uma noite personalizada. Em *Opções* dá para reduzir os flashes, mudar a qualidade gráfica, ligar legendas e mostrar o FPS.
 
 ![PC com as 4 lives](capturas/pc.jpg)

@@ -1,6 +1,6 @@
 // Regras do jogo, sem nada de gráfico ou som: roda igual no navegador e no Node (testes).
 import {
-  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PORTA_POS,
+  LOCAL, ESCONDERIJOS, HORA_SEG, HORAS, NOITES, GASTO, PLATEIA, PORTA_POS,
   anguloAte, clamp, lerp,
 } from './regras.js';
 
@@ -32,6 +32,9 @@ export class Partida {
     this.portaFechada = false;
     this.fim = null; // { tipo:'morte'|'vitoria', por }
     this.respiro = 0;
+    this.publico = 1; // 1 = live cheia, 0 = ninguém: cai com o Zetti longe do PC
+    this.fora = 0;
+    this.avisouPublico = false;
     this.olhosT = 0;
     this.proxBug = 26 + rng() * 20;
     this.proxDonate = 16 + rng() * 14;
@@ -94,7 +97,24 @@ export class Partida {
     if (this.fim) return;
     this._lag(dt, e);
     if (this.fim) return;
+    this._plateia(dt, e);
+    if (this.fim) return;
     this._ambiente(dt);
+  }
+
+  // Longe do PC a live esvazia. Não conta enquanto um bicho prende o jogador fora dele.
+  _plateia(dt, e) {
+    const b = this.bichos;
+    if (e.modo === 'pc') {
+      this.fora = 0; this.publico = Math.min(1, this.publico + dt / 7);
+      if (this.publico > 0.6) this.avisouPublico = false;
+      return;
+    }
+    if (this.exclusivo || b.lurker.fase === 'sala' || b.entregador.fase !== 'longe') return;
+    this.fora += dt;
+    if (this.fora > 6) this.publico -= dt / lerp(PLATEIA[0], PLATEIA[1], this.dureza / 5);
+    if (this.publico < 0.45 && !this.avisouPublico) { this.avisouPublico = true; this.emitir('publicoBaixo', {}); }
+    if (this.publico <= 0) { this.publico = 0; this._morrer('lurker', 'vazia'); }
   }
 
   _bateria(dt, e) {
@@ -124,9 +144,9 @@ export class Partida {
     if (a.t >= a.fim) this._morrer('entregador');
   }
 
-  _morrer(id) {
-    this.fim = { tipo: 'morte', por: id };
-    this.emitir('morte', { por: id });
+  _morrer(id, motivo = null) {
+    this.fim = { tipo: 'morte', por: id, motivo };
+    this.emitir('morte', { por: id, motivo });
   }
 
   // Avanço pelas lives dos outros até a porta do Zetti
@@ -156,6 +176,7 @@ export class Partida {
 
   _entrar(b) {
     const k = this.nivel(b.id) / 20;
+    this.respiro = 1.4; // nunca dois avisos no mesmo instante
     b.t = 0;
     if (b.id === 'entregador') {
       b.fase = 'andando';

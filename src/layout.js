@@ -25,7 +25,7 @@ export const GRUPOS = {
 export const POSES = {
   entregador: { 0: [[41.12, 3.35, Math.PI + 0.25], [40.98, 2.25, Math.PI + 0.35]], 1: [[78.88, 3.05, Math.PI - 0.25], [79.05, 2.1, Math.PI - 0.3]], 2: [[-5.4, 4.2, Math.PI / 2], [-3.1, 4.05, Math.PI / 2]] },
   lurker: { 1: [[78.95, 2.35, Math.PI - 0.35], [80.62, 2.3, Math.PI + 0.35]], 2: [[-2.45, 4.45, Math.PI / 2 + 0.1], [-1.2, 3.85, Math.PI / 2 - 0.1]] },
-  moderadora: { 0: [[40.95, 2.0, Math.PI + 0.35], [41.12, 3.1, Math.PI + 0.25]], 1: [[79.05, 1.75, Math.PI - 0.4], [80.5, 2.2, Math.PI + 0.2]] },
+  moderadora: { 0: [[40.95, 2.0, Math.PI + 0.35], [41.08, 2.6, Math.PI + 0.25]], 1: [[79.05, 1.75, Math.PI - 0.4], [80.5, 2.2, Math.PI + 0.2]] },
   lag: { 0: [[40.72, 1.55, Math.PI + 0.3], [39.3, 1.7, Math.PI - 0.3]], 1: [[80.55, 1.9, Math.PI + 0.25], [79.2, 1.5, Math.PI - 0.4]], 2: [[-1.4, 4.2, Math.PI / 2], [0.2, 4.35, Math.PI / 2]] },
 };
 export const SALA_DA_LIVE = ['vovo', 'mari', 'corredor', 'quarto'];
