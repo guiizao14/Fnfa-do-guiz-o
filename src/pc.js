@@ -46,6 +46,7 @@ export class PC {
       const m = ms[i], c = CANAIS[m.l], pre = m.sis ? '' : m.q.n + ': ', tag = f || m.sis ? 0 : 1; g.font = `700 13px ${F}`; let x0 = 10; const wt = tag ? g.measureText(c.tag).width * 0.74 + 12 : 0, wn = g.measureText(pre).width + (m.q?.s ? 15 : 0); g.font = `13px ${F}`; const pal = m.t.split(' ').flatMap((p) => (p.length > 26 ? p.match(/.{1,26}/g) : p)), ls = []; let l = '', larg = 286 - wt - wn;
       for (const p of pal) { const t = l ? l + ' ' + p : p; if (g.measureText(t).width > larg && l) { ls.push(l); l = p; larg = 286; } else l = t; } ls.push(l); y -= ls.length * 17 + 4; let yy = y + 15;
       if (m.sis) { g.fillStyle = m.cor || '#3a1430'; g.fillRect(0, y, 306, ls.length * 17 + 5); }
+      if (m.lida) { g.fillStyle = '#3d2672'; g.fillRect(0, y, 306, ls.length * 17 + 5); g.fillStyle = '#c49bff'; g.fillRect(0, y, 3, ls.length * 17 + 5); } // a que o Zetti está lendo em voz alta
       if (tag) { cx(g, x0, yy - 11, wt - 5, 14, 3, c.cor + '38'); tx(g, c.tag, x0 + 4, yy - 0.5, `700 9.5px ${F}`, c.cor); x0 += wt; } if (m.q?.s) { cx(g, x0, yy - 10, 11, 11, 2.5, '#8b4dff'); tx(g, '★', x0 + 1.6, yy - 1, `9px ${F}`, '#fff'); x0 += 15; }
       if (!m.sis) { tx(g, pre, x0, yy, `700 13px ${F}`, m.q.c); x0 = 10 + wt + wn; } ls.forEach((s, k) => { tx(g, s, k ? 10 : x0, yy, `${m.apagada || m.sis ? 'italic ' : ''}13px ${F}`, m.apagada ? '#5fae83' : m.sis ? '#ffb3d0' : '#e9e6f5'); yy += 17; });
     }

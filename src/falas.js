@@ -1,4 +1,4 @@
-// Chat e donates. Todos os nomes são inventados (sorteados por partes), ninguém real.
+// Chat e donates. Os nomes daqui são inventados (sorteados por partes). As pessoas de verdade ficam em reais.js, só com mensagens que elas mandaram mesmo.
 import { LOCAL } from './regras.js';
 import { CHAT_REAL, CORTES } from './reais.js';
 export { CORTES };
@@ -9,6 +9,13 @@ const CORES = ['#ff6b8a', '#6bd5ff', '#ffd166', '#8aff9e', '#c49bff', '#ff9f5a',
 const elenco = Array.from({ length: 46 }, () => ({ n: um(A) + um(B), c: um(CORES), s: R() < 0.22 }));
 export const alguem = () => um(elenco);
 export const daPessoa = (m) => ({ l: 3, q: { n: m.n, c: CORES[[...m.n].reduce((a, c) => a + c.charCodeAt(0), 0) % CORES.length], s: true }, t: m.t });
+
+const jaFoi = []; // mensagens reais que já apareceram há pouco
+export function real(q) { // uma mensagem real que combina com o momento
+  const v = CHAT_REAL.filter((m) => m.q === q && !jaFoi.includes(m)); if (!v.length) return null;
+  const m = um(v); jaFoi.push(m); if (jaFoi.length > CHAT_REAL.length * 0.4) jaFoi.shift(); return daPessoa(m);
+}
+const ouReal = (q, k, f) => (R() < k && real(q)) || f();
 
 export const CANAIS = [
   { nome: 'VovoDo101', titulo: 'crochê e resenha com o vovô (natal atrasado)', tag: 'VOVÔ', cor: '#ffb35a', v: 312, cat: 'Só Na Conversa' },
@@ -52,15 +59,15 @@ const NO_QUARTO = {
 const ALIVIO = ['mds que susto', 'KKKKKKKKKKKKK', 'clipa isso', 'CLIPAAAA', 'ele foi embora?', 'quase morri aqui', 'to tremendo', 'zetti é brabo', 'F coração'];
 const BAIXA = ['zetti tua luz ta piscando', 'olha a bateria', 'desliga a lanterna', 'vai cair a luz ai', 'sai do pc um pouco pra recarregar'];
 
-export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (l === 3 && CHAT_REAL.length && R() < 0.5) return daPessoa(um(CHAT_REAL)); const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
-export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return { l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' }; const x = ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
+export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; if (l === 3) { const m = R() < 0.82 && real(); if (m) return m; } const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
+export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return ouReal({ lurker: 'quarto', lag: 'travou' }[id] || '-', 0.45, () => ({ l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' })); const x = ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
 const PED = {
   janela: ['ilumina a janela rapidao', 'joga a lanterna na janela aí', 'tem alguem na janela?? ilumina'], armario: ['mostra dentro do guarda-roupa', 'lanterna no guarda-roupa, confia', 'o guarda-roupa mexeu, ilumina ele'],
   olhos: ['desafio: 5 segundos de olho fechado', 'fecha o olho e conta ate 5'], porta: ['fecha a porta um pouco, ta me dando agonia', 'desafio: 4 segundos com a porta fechada'],
   costas: ['fica 6 segundos encarando a porta', 'vira de costas pro pc e olha a porta'], live: ['da um raid ali do lado', 'olha a live do vizinho um pouco'], gaveta: ['o que tem na gaveta?', 'abre a gaveta do criado-mudo', 'escutei algo na gaveta'],
 };
 export const falaPedido = (id) => ({ l: 3, q: alguem(), t: um(PED[id]) });
-export const falaCobra = () => ({ l: 3, q: alguem(), t: um(['aff ignorou', 'nem leu o chat', 'vou sair dessa live', 'ata, valeu ai', 'streamer nem ai pro chat']) });
+export const falaCobra = () => ouReal('ignora', 0.7, () => ({ l: 3, q: alguem(), t: um(['aff ignorou', 'nem leu o chat', 'vou sair dessa live', 'ata, valeu ai', 'streamer nem ai pro chat']) }));
 export const maldita = () => ({ n: um(['usuario_apagado', '█████████', 'conta_de_2009', 'ninguem', '1zetti_', 'zetti_de_baixo_da_cama']), t: um(['deixa eu entrar', 'eu to ouvindo voce respirar', 'nao olha pra gaveta', 'abre a porta', 'voce nao esta sozinho na call', 'ja estou no andar', 'faltam 4 passos', 'para de fingir que nao me viu']) });
 // Títulos das noites: alguns são títulos que o Zetti usou de verdade nas lives dele
 const TITULOS = ['mds, só saio às 6h · META DE SUBS', 'que calor é esse', 'uma vez alguem me disse...', 'seila', 'valorize sua vida, é a unica que você vai ter...', 'irl tropa? (não dá pra sair)', 'passeando ebaa'];
@@ -76,8 +83,8 @@ export const RESP = {
 };
 export const BILHETES = ['“Se a porta abrir sozinha, não é o vento.”', '“Aluguel barato porque o último inquilino sumiu numa live.”', '“Eles só entram se tiver gente assistindo.”', '“Apartamento 304 nunca pediu comida.”', '“A Moderadora já teve um canal. Baniram ela primeiro.”', '“O vovô do 101 morreu em 2009. Quem está ao vivo?”', '“3:33. Olha para o neon.”', '“Não leia o nome dele em voz alta.”'];
 export const falaPorta = () => ({ l: R() < 0.5 ? 2 : 3, q: alguem(), t: um(NO_QUARTO.entregador) });
-export const falaAlivio = () => ({ l: 3, q: alguem(), t: um(ALIVIO) });
-export const falaBaixa = () => ({ l: 3, q: alguem(), t: um(BAIXA) });
+export const falaAlivio = () => ouReal('susto', 0.7, () => ({ l: 3, q: alguem(), t: um(ALIVIO) }));
+export const falaBaixa = () => ouReal('luz', 0.6, () => ({ l: 3, q: alguem(), t: um(BAIXA) }));
 
 const DON = [
   [2, 'compra um ventilador novo'], [5, 'manda salve pra minha vó que ta assistindo'], [3.5, 'zetti fala que o meu time é ruim'], [10, 'hoje vc bate a meta'], [1, 'era pra ser cem mas sou pobre'], [7.77, 'se vc ler isso tem alguem atras de vc. brincadeira'], [5, 'vai arrumar essa cama'], [4, 'qual foi a última vez que vc dormiu'], [20, 'pro lanche. só não pede de madrugada'], [2.5, 'que barulho foi esse no seu microfone'], [3, 'da um grito ai'], [6, 'eu tb ouvi'], [12, 'valorize sua vida, é a única que você tem'],

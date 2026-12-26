@@ -39,7 +39,7 @@ class Jogo {
     addEventListener('resize', () => this.m.tamanho()); $('#tela').addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); this.pausar(); this.estado = 'caiu'; this.som.pausar(true); txt.textContent = 'A placa de vídeo reiniciou. Recarregando… Se demorar, aperte F5.'; this.tela('carga'); }); $('#tela').addEventListener('webglcontextrestored', () => location.reload()); prog(1); this.tela('aviso'); this.ult = performance.now(); requestAnimationFrame((t) => this.quadro(t));
   }
   salvar() { try { localStorage.setItem('zetti-ultima-live', JSON.stringify(this.sv)); } catch { /* sem armazenamento */ } }
-  zerarVista() { Object.assign(this, { yaw: 0, pitch: 0, pcK: 1, noPc: false, olhosK: 0, olhos: false, portaK: 0, lant: false, lantK: 0, lantYaw: 0, lantPitch: 0, tremor: 0, casa: 1, queda: 0, congela: 0, susto: null, cenas: [], loops: {}, passoN: -1, tChat: 1, tBicho: 3, tBipe: 0, tt: 0, dicaT: 0, clarao: 0, mexeu: 0, portaBotao: false, noiteT: 0, balanco: 0, fimT: 0, estatica: 0, apagaoVisto: false, gavetaBotao: false, gavetaK: 0, gavetaT: 0, tVulto: 38 + R() * 30, tGrito: 48 + R() * 40, tCasa: 9, tCorte: 14, balancaPorta: 0, tres: -1, neonN: 0, neonT: 0, tOlhos: 0, bafou: false, mudo: 0, legs: [], teclas: [], fontes: new Set(), gira: 0, _live: -1, _quem: null }); }
+  zerarVista() { Object.assign(this, { yaw: 0, pitch: 0, pcK: 1, noPc: false, olhosK: 0, olhos: false, portaK: 0, lant: false, lantK: 0, lantYaw: 0, lantPitch: 0, tremor: 0, casa: 1, queda: 0, congela: 0, susto: null, cenas: [], loops: {}, passoN: -1, tChat: 1, tBicho: 3, tBipe: 0, tt: 0, dicaT: 0, clarao: 0, mexeu: 0, portaBotao: false, noiteT: 0, balanco: 0, fimT: 0, estatica: 0, apagaoVisto: false, gavetaBotao: false, gavetaK: 0, gavetaT: 0, tVulto: 38 + R() * 30, tGrito: 48 + R() * 40, tCasa: 9, tCorte: 9, lidos: [], leDepois: null, vozZ: null, balancaPorta: 0, tres: -1, neonN: 0, neonT: 0, tOlhos: 0, bafou: false, mudo: 0, legs: [], teclas: [], fontes: new Set(), gira: 0, _live: -1, _quem: null }); }
 
   // ---------- fluxo ----------
   tela(id) { for (const x of document.querySelectorAll('.tela')) x.classList.toggle('on', x.id === 't-' + id); $('#hud').classList.toggle('on', !id); document.body.classList.toggle('jogando', !id); }
@@ -49,7 +49,7 @@ class Jogo {
     this.som.ligar(); this.som.calar(); this.som.porta(false); this.som.noPc(true); this.som.olhos(0); this.som.gaguejar(false); this.noite = noite; this.niveis = niveis; this.zerarVista(); this.el.parar(); F.tituloDaNoite(niveis ? 6 : noite); this.pc.zerar(); this.p = new Partida({ noite, niveis, emitir: (n, d) => this.evento(n, d) }); this.e = entradaVazia(); this.noPc = true;
     const n = niveis ? { nome: 'NOITE PERSONALIZADA', sub: 'você que pediu' } : NOITES[noite]; $('#abre b').textContent = n.nome; $('#abre span').textContent = n.sub; $('#abre').classList.remove('on'); void $('#abre').offsetWidth; $('#abre').classList.add('on');
     this.estado = 'jogando'; this.tela(null); this._hudT = 0; this.legenda(''); this.dica(''); this.travarMouse(); this.ambiente();
-    for (let i = 0; i < 9; i++) this.pc.diz(F.falaComum(-1)); this.pc.sistema('Você está AO VIVO. Boa sorte.', '#2c1c52');
+    for (let i = 0; i < 9; i++) this.pc.diz(F.falaComum(-1)); this.pc.sistema('Você está AO VIVO. Boa sorte.', '#2c1c52'); for (let i = 0; i < 3; i++) this.em(1.2 + i * 0.9, () => this.pc.diz(F.real('inicio'))); this.momento('inicio', 4.5);
     if (noite === 0 && !niveis) { this.em(2.6, () => this.licao('<b>BOTÃO DIREITO</b> ou <b>Q</b>: sair do PC. Fora dele a bateria recarrega, mas a live vai <b>esvaziando</b>.', 7)); this.em(11, () => this.licao('Clique numa live para ver de perto. O chat avisa quando tem algo errado.', 7)); this.em(19.5, () => this.licao('Fora do PC: <b>CLIQUE</b> segura a lanterna · <b>ESPAÇO</b> fecha os olhos · <b>E</b> na porta', 8)); this.em(29, () => this.licao(`Bata a <b>meta de ${this.p.meta} subs</b> até as 6h: cumpra o que o chat pede. Sem a meta, a live não acaba.`, 8)); }
   }
   ambiente() { const s = this.som; this.loops = { amb: s.tocar('musicaNoite', { bus: 'mus', loop: true, vol: 0.5 }), t1: s.tocar('terror1', { bus: 'mus', loop: true, vol: 0 }), t2: s.tocar('terror2', { bus: 'mus', loop: true, vol: 0 }), ten: s.tocar('tensao', { bus: 'amb', loop: true, vol: 0 }), vento: s.tocar('ventoinha', { pos: [0.75, 0.5, -0.85], loop: true, vol: 0.13, seco: true }), helice: s.tocar('ventilador', { pos: [-1.72, 1.12, -0.8], loop: true, vol: 0.16, seco: true }) }; }
@@ -76,13 +76,14 @@ class Jogo {
         s.em(0.9 + R() * 1.6, () => { if (s.p?.bichos[d.id].local === d.para) pc.diz(F.falaBicho(d.id, d.para)); }); if (R() < 0.55) s.em(3 + R() * 2, () => { if (s.p?.bichos[d.id].local === d.para) pc.diz(F.falaBicho(d.id, d.para)); });
         if (d.para === LOCAL.CORREDOR) { if (d.id === 'entregador') { s.tocar('portaLonge', { pos: [-6.6, 1.2, CORR + 0.8], corredor: true, vol: 0.95 }); for (let i = 0; i < 4; i++) s.tocar('bota' + (i & 3), { pos: [-6.4 + i * 0.4, 0.1, CORR], corredor: true, vol: 0.85, atraso: 2.7 + i * 0.66 }); s.legenda('uma porta rangeu no fim do corredor', [-5, 0, CORR]); s.em(2.7, () => s.legenda('passos pesados, longe', [-5, 0, CORR])); } if (d.id === 'lurker') { s.tocar('garras', { pos: [-2.4, 0.1, CORR], corredor: true, vol: 0.7 }); s.legenda('unhas correndo no corredor', [-2.4, 0, CORR]); } if (d.id === 'lag') { s.tocar('manequim' + ((R() * 3) | 0), { pos: [-1, 1.2, CORR], corredor: true, vol: 0.8 }); s.tocar('glitch1', { pos: [-1, 1.4, CORR], corredor: true, vol: 0.5, atraso: 0.7 }); s.legenda('plástico estalando no corredor', [-1, 0, CORR]); } if (d.id === 'moderadora') { s.arrasta([-2.8, 0.2, CORR]); s.legenda('um vestido arrastando', [-2.8, 0, CORR]); } }
         else s.vizinho(d.id, d.de, d.para);
+        if (s.noPc && R() < 0.3) s.momento(d.id === 'moderadora' ? 'ela' : d.id === 'entregador' && R() < 0.5 ? 'pizza' : 'quem', 2.6);
         if (d.id === 'moderadora') { s.tocar('sininho', { pos: [R() < 0.5 ? -2.6 : 2.2, 1.6, 4], corredor: true, vol: 0.3 }); }
         if (R() < (d.para === LOCAL.CORREDOR || (d.id === 'moderadora' && d.para === LOCAL.MARI) ? 0.4 : 0.1)) s.em(1.5 + R() * 2.5, () => s.donate(F.donateBicho(d.id)));
         break; }
-      case 'entregadorVem': pc.digita = null; pc.sujoChat = true; s._foco(); s.passoN = -1; s.loops.cap?.parar(0.1); s.loops.cap = s.tocar('capacete', { pos: [-6.4, 1.6, CORR], loop: true, corredor: true, vol: 0.9, ref: 1.1 }); s.ensina('entregador', d.dur * 0.02); s.legenda('BOTAS VINDO PELO CORREDOR', [-3, 0, CORR], 4); for (let i = 0; i < 3; i++) s.em(0.6 + i * 1.1, () => pc.diz(F.falaPorta())); break;
+      case 'entregadorVem': s.vozZ?.parar(0.12); pc.digita = null; pc.sujoChat = true; s._foco(); s.passoN = -1; s.loops.cap?.parar(0.1); s.loops.cap = s.tocar('capacete', { pos: [-6.4, 1.6, CORR], loop: true, corredor: true, vol: 0.9, ref: 1.1 }); s.ensina('entregador', d.dur * 0.02); s.legenda('BOTAS VINDO PELO CORREDOR', [-3, 0, CORR], 4); for (let i = 0; i < 3; i++) s.em(0.6 + i * 1.1, () => pc.diz(F.falaPorta())); break;
       case 'bateu': s.legenda('batendo na porta', PORTA_POS, 3); for (let t = 0; t < d.dur - 0.6; t += 1.7) s.em(t, () => { s.tocar('porrada', { pos: [1.2, 1.3, 3.45], vol: 1.15 }); s.tremor = 0.55; }); s.em(1.2, () => s.tocar('macaneta', { pos: [0.85, 1, 3.45], vol: 0.9 })); if (d.dur > 3.6) s.em(2.7, () => s.tocar('forcaPorta', { pos: [1.2, 1.4, 3.4], vol: 1 })); break;
       case 'entregadorEntrou': s.tocar(s.portaK > 0.5 ? 'portaArromba' : 'bota0', { pos: PORTA_POS, vol: 1.2 }); s.tremor = 0.8; break;
-      case 'entrou': pc.digita = null; pc.sujoChat = true; s._foco(); // bicho no quarto: larga o teclado
+      case 'entrou': s.vozZ?.parar(0.12); pc.digita = null; pc.sujoChat = true; s._foco(); // bicho no quarto: larga o teclado
         s.ensina(d.id, 0.35);
         if (d.id === 'lurker') { const p = ESCONDERIJOS[d.esc].pos; s.lp = p; s.tocar('garras', { pos: p, vol: 1 }); s.tocar(ESCONDERIJOS[d.esc].id === 'guarda-roupa' ? 'armario' : 'estalo', { pos: p, vol: 0.8, atraso: 0.9 }); s.tDentes = 2.6; s.loops.resp = s.tocar('respira', { pos: p, loop: true, vol: 0.95, ref: 1.5 }); s.legenda('respiração no quarto', p, 4); s.em(1.5, () => pc.diz(F.falaBicho('lurker', LOCAL.QUARTO))); s.em(3.2, () => pc.diz(F.falaBicho('lurker', LOCAL.QUARTO))); }
         else if (d.id === 'moderadora') { s.loops.canto = s.tocar('canto', { pos: [1.2, 1.6, 3], loop: true, vol: 0.9, ref: 1.6 }); s.loops.unhas = s.tocar('unhas', { pos: [1.2, 1.6, 3], loop: true, vol: 0, ref: 1.2 }); s.loops.pano = s.tocar('vestido', { pos: [1.2, 0.2, 3], loop: true, vol: 0.8, ref: 1.2 }); s.tocar('sininho', { pos: [1.2, 1.5, 3.4], vol: 0.6 }); s.legenda('uma mulher cantarolando', PORTA_POS, 4); pc.apagarChat(); pc.diz({ sis: true, l: 3, t: 'A MODERADORA entrou no chat.', cor: '#0f3a24' }); }
@@ -96,10 +97,10 @@ class Jogo {
         if (d.id === 'lurker') { s.loops.resp?.parar(0.05); s.tocar('guincho', { pos: s.lp, vol: 0.95 }); s.tocar('garras', { pos: [0.9, 0.2, 3.6], vol: 0.6, atraso: 0.5 }); s.legenda('ele fugiu', s.lp); }
         if (d.id === 'moderadora') { s.loops.canto?.parar(0.7); s.loops.unhas?.parar(0.4); s.loops.pano?.parar(1.6); s.tocar('sininho', { pos: [1.2, 1.5, 4.4], vol: 0.5, atraso: 0.6 }); s.legenda('o canto parou'); }
         if (d.id === 'lag') { s.loops.lag?.parar(0.05); s.som.gaguejar(false); s.tocar('reconectou', { bus: 'ui', vol: 0.6 }); pc.cheiaT = 0; s.legenda('a conexão voltou'); }
-        s.sv.vistos[d.id] = (s.sv.vistos[d.id] || 0) + 1; s.salvar(); pc.view += 40 + R() * 90; for (let i = 0; i < 3; i++) s.em(0.7 + i * 0.6, () => pc.diz(F.falaAlivio())); break;
+        s.sv.vistos[d.id] = (s.sv.vistos[d.id] || 0) + 1; s.salvar(); pc.view += 40 + R() * 90; for (let i = 0; i < 3; i++) s.em(0.7 + i * 0.6, () => pc.diz(F.falaAlivio())); if (R() < 0.65) s.momento(d.id === 'lag' ? 'lag' : 'susto', 3); break;
       case 'porta': s.som.porta(d.fechada); s.tocar(d.fechada ? 'portaFecha' : 'portaAbre', { pos: [1.2, 1.2, 3.3], vol: d.fechada ? 1 : 0.8 }); if (d.fechada) s.tremor = Math.max(s.tremor, 0.12); break;
-      case 'hora': s.tocar('hora', { bus: 'ui', vol: 0.8 }); $('#hora').classList.remove('pulsa'); void $('#hora').offsetWidth; $('#hora').classList.add('pulsa'); break;
-      case 'bateriaBaixa': s.tBipe = 0; pc.diz(F.falaBaixa()); s.em(2, () => pc.diz(F.falaBaixa())); s.queda = 0.7; s.tocar('zumbido', { bus: 'sala', vol: 0.5 }); if (!s.noPc) s.dica('O PC está apitando: <b>a luz da casa vai cair</b>. ' + (s.p.bichos.entregador.fase === 'longe' ? 'Solte a lanterna, abra a porta e fique fora do PC.' : 'Solte a lanterna, mas <b>NÃO abra a porta</b> até ele ir embora.'), 5); break;
+      case 'hora': s.tocar('hora', { bus: 'ui', vol: 0.8 }); $('#hora').classList.remove('pulsa'); void $('#hora').offsetWidth; $('#hora').classList.add('pulsa'); if (R() < 0.7) s.momento('hora', 2.2); break;
+      case 'bateriaBaixa': s.tBipe = 0; pc.diz(F.falaBaixa()); s.em(2, () => pc.diz(F.falaBaixa())); s.momento('luz', 3.6); s.queda = 0.7; s.tocar('zumbido', { bus: 'sala', vol: 0.5 }); if (!s.noPc) s.dica('O PC está apitando: <b>a luz da casa vai cair</b>. ' + (s.p.bichos.entregador.fase === 'longe' ? 'Solte a lanterna, abra a porta e fique fora do PC.' : 'Solte a lanterna, mas <b>NÃO abra a porta</b> até ele ir embora.'), 5); break;
       case 'publicoBaixo': for (const a of [0, 0.22, 0.44]) s.tocar('bipe', { pos: MON, vol: 0.7, rate: 0.7, atraso: a }); s.dica('<b>A live está esvaziando!</b> Volte para o PC antes que só sobre um assistindo.', 5); break;
       case 'apagao': s.sairPc(); pc.ped = pc.mal = null; $('#segura').classList.remove('on'); s.filaDica = []; for (const k of Object.keys(s.loops)) s.loops[k]?.parar(0.3); s.loops = {}; s.som.gaguejar(false); s.tocar('apagao', { bus: 'susto', vol: 0.9 }); s.pc.u.uLigada.value = 0; s.apagarLuz(); s.portaK > 0.5 && s.tocar('portaAbre', { pos: PORTA_POS }); s.som.porta(false); $('#queda').classList.add('on'); s.em(4.4, () => $('#queda').classList.remove('on')); s.dica(''); break;
       case 'apagaoPassos': for (let i = 0; i < 6; i++) s.tocar('bota' + (i & 3), { pos: [-4 + i, 0.1, CORR], vol: 1, atraso: i * 0.5 }); s.em(3.1, () => { s.apagaoVisto = true; s.loops.cap = s.tocar('capacete', { pos: [1.2, 1.7, 3.2], loop: true, vol: 0.7 }); s.loops.cx = s.tocar('caixinha', { pos: [1.2, 1.5, 3.2], loop: true, vol: 0.85 }); s.legenda('uma caixinha de música na porta', PORTA_POS, 5); }); break;
@@ -107,7 +108,7 @@ class Jogo {
       case 'horaExtra': s.dica(`<b>São 6h e a meta não bateu.</b> Faltam ${d.faltam} subs. Enquanto não bater, não amanhece.`, 7); s.queda = 1; s.tocar('apagao', { bus: 'susto', vol: 0.5 }); break;
       case 'pedido': pc.diz(F.falaPedido(d.id)); pc.ped = { txt: PEDIDO_TXT[d.id](d), k: 0, f: 0 }; pc.pInfo = 0; s.tocar('pedido', { bus: s.noPc ? 'ui' : 'sala', pos: s.noPc ? null : MON, vol: 0.55 }); if (!s.ensinou?.ped) { s.ensinou = { ...s.ensinou, ped: 1 }; s.licao('O chat pediu uma coisa. Cumpra a tempo para ganhar <b>subs</b>: sem bater a meta, a noite não acaba.', 7); } break;
       case 'pedidoFeito': break;
-      case 'pedidoFalhou': s.tocar('falhou', { bus: s.noPc ? 'ui' : 'sala', pos: s.noPc ? null : MON, vol: 0.6 }); for (let i = 0; i < 3; i++) s.em(i * 0.5, () => pc.diz(F.falaCobra())); s.legenda('o chat se irritou', MON, 2.6, 0); break;
+      case 'pedidoFalhou': s.tocar('falhou', { bus: s.noPc ? 'ui' : 'sala', pos: s.noPc ? null : MON, vol: 0.6 }); for (let i = 0; i < 3; i++) s.em(i * 0.5, () => pc.diz(F.falaCobra())); s.momento('ignora', 2.4); s.legenda('o chat se irritou', MON, 2.6, 0); break;
       case 'maldita': pc.mal = { ...F.maldita(), k: 0 }; pc.bug(0.5, 0.3); s.tocar('maldita', { bus: s.noPc ? 'pc' : 'sala', pos: s.noPc ? null : MON, vol: 0.9 }); s.legenda('mensagem estranha no chat', MON); if (!s.ensinou?.mal) { s.ensinou = { ...s.ensinou, mal: 1 }; s.licao('Mensagem <b>amaldiçoada</b> no chat do PC. Clique em <b>BANIR</b> antes que ela chame alguém.', 6); } break;
       case 'baniu': pc.mal = null; pc.sujoChat = true; break;
       case 'malditaPegou': pc.bug(1, 0.8); s.queda = 1; s.tremor = 0.3; s.tocar('glitch2', { pos: MON, vol: 1 }); s.tocar('rangido0', { pos: [-5.5, 1.2, CORR], corredor: true, vol: 1 }); s.legenda('a mensagem chamou alguém', [-4, 0, CORR]); break;
@@ -117,7 +118,7 @@ class Jogo {
       case 'segurou': s.balancaPorta = 0; $('#segura').classList.remove('on'); s.tocar('portaFecha', { pos: [1.2, 1.2, 3.3], vol: 1.1 }); s.tremor = 0.4; s.legenda('você segurou', PORTA_POS); break;
       case 'salvou': $('#segura').classList.remove('on'); s.balancaPorta = 0; s.queda = 1; s.tremor = 1.2; s.tocar('susto_' + d.id, { bus: 'susto', vol: 0.7 }); s.tocar('guincho', { pos: [0.8, 1.4, 2], vol: 1 }); s.dica('O <b>sal grosso</b> queimou no chão. Dessa vez passou.', 5); break;
       case 'bug': s.bug(d.forte); break;
-      case 'donate': s.donate(F.donateComum()); break;
+      case 'donate': { const vai = () => (s.vozZ?.vivo ? s.em(1.5, vai) : s.donate(F.donateComum())); vai(); break; } // uma voz de cada vez
       case 'morte': s.morrer(d.por); break;
       case 'vitoria': s.vencer(); break;
     }
@@ -156,7 +157,7 @@ class Jogo {
     this.em(0.4, () => { if (leg) this.legenda(leg, GAVETA_POS); const b = item === 'bilhete' ? '<i>' + F.BILHETES[(R() * F.BILHETES.length) | 0] + '</i>' : txt; if (b) this.dica(b, item === 'bilhete' ? 7 : 4.5); if (item === 'celular') { this.tocar('celular', { pos: GAVETA_POS, vol: 0.8 }); this.em(1.6, () => this.tocar('respira', { bus: 'ui', vol: 0.7 })); } });
   }
   _medo(dt, per) { // vulto na porta quando você vira, e a donate que grita
-    this.tVulto -= dt; if (this.tVulto <= 0 && !this.noPc && per < 0.1 && !this.olhos && !this.p.portaFechada && this.olhaPorta()) { this.tVulto = 42 + R() * 45; this.el.vulto(this.livre('entregador', 'moderadora', 'lag'), 1.12, 0, 4.12, Math.PI, 0.55, 'corredor'); this.tocar('vultoSting', { bus: 'susto', vol: 0.55 }); this.em(0.5, () => { this.queda = 1; }); }
+    this.tVulto -= dt; if (this.tVulto <= 0 && !this.noPc && per < 0.1 && !this.olhos && !this.p.portaFechada && this.olhaPorta()) { this.tVulto = 42 + R() * 45; this.el.vulto(this.livre('entregador', 'moderadora', 'lag'), 1.12, 0, 4.12, Math.PI, 0.55, 'corredor'); this.tocar('vultoSting', { bus: 'susto', vol: 0.55 }); this.em(0.5, () => { this.queda = 1; }); this.momento('quem', 1.8); }
     this.tGrito -= dt; if (this.tGrito <= 0 && per < 0.1 && this.p.energia && !this.p.exclusivo) { this.tGrito = lerp(80, 42, clamp(this.noite / 5)) + R() * 40; this.grito(); }
   }
   livre(...ids) { const v = ids.filter((i) => { const b = this.p.bichos[i]; return b.local < LOCAL.QUARTO && b.fase === 'longe'; }); return v[(R() * v.length) | 0] ?? ids[0]; } // boneco que não está sendo usado num ataque de verdade
@@ -172,7 +173,7 @@ class Jogo {
   }
 
   // ---------- PC, porta, morte, vitória ----------
-  entrarPc() { if (this.noPc || !this.p?.energia || this.estado !== 'jogando') return; this.el.vt = null; this.noPc = true; this.apagarLuz(); this.yaw = difAng(this.yaw, 0); this.som.noPc(true); this.tocar('mouse', { bus: 'ui' }); }
+  entrarPc() { if (this.noPc || !this.p?.energia || this.estado !== 'jogando') return; this.el.vt = null; this.noPc = true; this.apagarLuz(); this.yaw = difAng(this.yaw, 0); this.som.noPc(true); this.tocar('mouse', { bus: 'ui' }); const d = this.leDepois; this.leDepois = null; if (d) this.em(1.1, () => { if (this.noPc && this.noiteT < d[1] + 1.1) this._le(d[0]); else this.lidos = this.lidos.filter((x) => x !== d[0]); }); }
   sairPc() { if (!this.noPc) return; this.noPc = false; this.pc.digita = null; this.pc.sujoChat = true; this._foco(); this.yaw = 0; this.pitch = 0; this.som.noPc(false); this.tocar('mouse', { bus: 'ui' }); this._lives(-1); }
   _lives(i) { const s = this.loops, quem = i >= 0 && i < 3 && this.p ? ['entregador', 'moderadora', 'lurker', 'lag'].find((id) => this.p.bichos[id].local === i) || null : null; if (quem !== this._quem || this._live !== i) { this._quem = quem; s.l2?.parar(0.3); delete s.l2; if (quem) { const [n, v] = { entregador: ['capacete', 0.8], moderadora: ['canto', 0.45], lurker: ['respira', 0.5], lag: ['lagado', 0.2] }[quem]; s.l2 = this.tocar(n, { bus: 'pc', loop: true, vol: v }); } }
     if (this._live === i) return; this._live = i; s.l1?.parar(0.1); delete s.l1; if (i === 0) s.l1 = this.tocar('falaVovo', { bus: 'pc', loop: true, vol: 0.5 }); if (i === 1) s.l1 = this.tocar('falaMari', { bus: 'pc', loop: true, vol: 0.4 }); if (i === 2) s.l1 = this.tocar('zumbido', { bus: 'pc', loop: true, vol: 0.35 }); }
@@ -269,10 +270,23 @@ class Jogo {
     this.tCor = (this.tCor || 0) - dt; if (per > 0.45 && this.tCor <= 0) { this.tCor = lerp(1.05, 0.62, per); this.tocar('coracao', { bus: 'ui', vol: 0.35 * per + 0.1 }); }
     if (p.energia && p.bateria <= 20) { this.tBipe -= dt; if (this.tBipe <= 0) { this.tBipe = lerp(1.0, 2.3, p.bateria / 20); this.tocar('bipe', { pos: [0.6, 0.9, -0.9], vol: 0.7 }); { this.queda = Math.max(this.queda, lerp(1, 0.72, p.bateria / 20)); this.tocar('zumbido', { pos: [0, 2.5, 1], vol: 0.35 }); } } }
   }
-  // O chat manda a mensagem e a voz do Zetti lê: só existe quando há cortes em src/reais.js
-  corte(i) { this.pc.diz(F.daPessoa(F.CORTES[i])); this.em(0.7, () => this.tocar('corte' + i, { bus: 'ui', vol: 0.9 })); }
+  // O Zetti lê em voz alta a mesma mensagem que acabou de aparecer no chat. Voz dele, tirada das lives.
+  corte(i) {
+    const c = F.CORTES[i], m = F.daPessoa(c); this.pc.diz(m); this.tCorte = 24 + R() * 22;
+    this.em(1, () => { if (!this.calmo() || !this.p.energia) return; m.lida = true; this.pc.sujoChat = true; this.vozZ = this.tocar('corte' + i, { bus: 'ui', vol: 0.85 }); this.legenda('você lê: “' + c.t + '”', null, (c.d || 2.4) + 0.5, 0); this.em((c.d || 2.4) + 0.4, () => { m.lida = false; this.pc.sujoChat = true; }); });
+  }
+  calmo() { return !!this.p && !this.p.exclusivo && IDS.every((i) => this.p.bichos[i].local !== LOCAL.QUARTO) && this.p.bichos.entregador.fase === 'longe'; } // nunca por cima de um barulho que decide a partida
+  _le(i) {
+    if (!this.noPc && this.p?.energia) this.leDepois = [i, this.noiteT + 15]; // longe do PC ninguém lê o chat: fica para quando voltar
+    else if (this.calmo() && this.p.energia && !(this.pc.alDur > 0) && !this.vozZ?.vivo) this.corte(i); else this.lidos = this.lidos.filter((x) => x !== i);
+  }
+  momento(q, atraso = 0) { // trecho que combina com o que acabou de acontecer; sem repetir na mesma noite
+    if (!this.sv.voz) return false; const v = F.CORTES.map((c, i) => i).filter((i) => F.CORTES[i].q === q && !this.lidos.includes(i)); if (!v.length) return false;
+    const i = v[(R() * v.length) | 0]; this.lidos.push(i);
+    this.em(atraso, () => this._le(i)); return true;
+  }
   _chat(dt) {
-    if (F.CORTES.length && (this.tCorte -= dt) <= 0) { this.tCorte = 32 + R() * 30; if (!this.p.exclusivo && !(this.pc.alDur > 0)) { this.nCorte = ((this.nCorte ?? (R() * F.CORTES.length) | 0) + 1) % F.CORTES.length; this.corte(this.nCorte); } }
+    if ((this.tCorte -= dt) <= 0) { this.tCorte = 5; if (this.noPc && !this.momento()) { if (!F.CORTES.some((c, i) => !c.q && !this.lidos.includes(i))) this.lidos = this.lidos.filter((i) => F.CORTES[i].q); } }
     this.tChat -= dt; if (this.tChat <= 0) { this.tChat = 0.7 + R() * 2; if (!this.p.exclusivo) this.pc.diz(F.falaComum(this.pc.aberta >= 0 && R() < 0.6 ? this.pc.aberta : -1)); }
     this.tBicho -= dt; if (this.tBicho <= 0) { this.tBicho = 3 + R() * 4; const v = IDS.filter((i) => { const b = this.p.bichos[i]; return b.local >= 0 && !(i === 'moderadora' && b.local === 3) && !(i === 'lag' && b.local === 3); }); if (v.length) { const i = v[(R() * v.length) | 0]; this.pc.diz(F.falaBicho(i, this.p.bichos[i].local)); } }
   }

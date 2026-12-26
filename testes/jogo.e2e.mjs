@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { abrir, espera } from './navegador.mjs';
 const URL_JOGO = process.argv[2] || 'http://localhost:5180/#debug', FOTOS = process.argv[3], so = process.argv[4]; if (FOTOS) mkdirSync(FOTOS, { recursive: true });
 let falhas = 0; const ok = (c, t, x = '') => { console.log((c ? '  ok    ' : '  FALHA ') + t + (x !== '' ? ' → ' + JSON.stringify(x) : '')); if (!c) falhas++; };
-const PREPARA = `window.j=__jogo; j.sv.vistos={entregador:9,lurker:9,moderadora:9,lag:9}; j.quieto=()=>{ for(const b of Object.values(j.p.bichos)){ b.prox=1e9; b.pronto=false; } j.p.proxBug=j.p.proxDonate=j.p.proxPedido=j.p.proxMaldita=j.p.proxPorta=1e9; j.p.pedido=j.p.maldita=null; j.tVulto=j.tGrito=j.tCasa=1e9; j.tres=0; j.cenas=[]; }; j.chama=(id)=>{ const b=j.p.bichos[id]; j.p.respiro=0; b.fase='longe'; b.local=id==='moderadora'?1:2; j.p._entrar(b); }; 1`;
+const PREPARA = `window.j=__jogo; j.sv.vistos={entregador:9,lurker:9,moderadora:9,lag:9}; j.quieto=()=>{ for(const b of Object.values(j.p.bichos)){ b.prox=1e9; b.pronto=false; } j.p.proxBug=j.p.proxDonate=j.p.proxPedido=j.p.proxMaldita=j.p.proxPorta=1e9; j.p.pedido=j.p.maldita=null; j.tVulto=j.tGrito=j.tCasa=j.tCorte=1e9; j.tres=0; j.cenas=[]; }; j.chama=(id)=>{ const b=j.p.bichos[id]; j.p.respiro=0; b.fase='longe'; b.local=id==='moderadora'?1:2; j.p._entrar(b); }; 1`;
 const CASOS = {
   async menus(n) {
     await n.clicarEm('#bt-entrar'); await n.ate("j.estado==='menu'"); ok(await n.js("j.som.ctx.state==='running'"), 'o clique liga o áudio'); await espera(700); if (FOTOS) await n.foto(FOTOS + '/menu.jpg');
@@ -39,10 +39,21 @@ const CASOS = {
   async voz(n) {
     const vozes = "[...j.som.vozes].filter(h=>/^voz\\d/.test(h.nome)).length", manda = (mau) => n.js(`j.donate(${mau ? "{n:'x',v:6,t:'tô chegando',mau:true,id:'entregador'}" : "{n:'x',v:5,t:'vai arrumar essa cama',mau:false,voz:6}"}); 1`);
     await n.js("j.sv.voz=true; j.menu(); j.comecar(2); j.quieto(); 1"); await espera(300); await n.js("window.an=j.som.ctx.createAnalyser(); an.fftSize=2048; j.som.mestre.connect(an); window.nivel=(s)=>new Promise(r=>{const a=new Float32Array(2048);let p=0,t0=performance.now();(function q(){an.getFloatTimeDomainData(a);for(const v of a)p=Math.max(p,Math.abs(v));performance.now()-t0<s*1000?requestAnimationFrame(q):r(+p.toFixed(2))})()}); 1");
-    await manda(false); await espera(500); ok(await n.js(vozes) === 0, 'primeiro o toque, depois a voz'); await espera(1000); ok(await n.js(vozes) === 1, 'voz lê a donate comum'); const fala = await n.js('nivel(.7)'); await espera(1500); ok(await n.js(vozes) === 0, 'voz termina sozinha');
+    await manda(false); await espera(500); ok(await n.js(vozes) === 0, 'primeiro o toque, depois a voz'); ok(await n.ate(vozes + '===1', 2500).then(() => true, () => false), 'voz lê a donate comum'); const fala = await n.js('nivel(.7)'); ok(await n.ate(vozes + '===0', 4000).then(() => true, () => false), 'voz termina sozinha');
     await n.js("j.tocar('bota0',{pos:[-1,.1,4.12],corredor:true,vol:1}); 1"); const passo = await n.js('nivel(.8)'); ok(fala > 0.03 && fala < passo * 1.5, 'voz se ouve sem cobrir os passos', { fala, passo });
     await manda(true); await espera(1600); ok(await n.js(vozes) === 0, 'donate de bicho não tem voz'); await n.js('j.sv.voz=false; 1'); await manda(false); await espera(1600); ok(await n.js(vozes) === 0, 'opção desligada: sem voz'); await n.js('j.sv.voz=true; 1');
     await manda(false); await espera(400); await n.js("j.morrer('lag'); 1"); await n.ate("j.estado==='fim'", 6000); await espera(600); ok(await n.js(vozes) === 0, 'voz não toca na tela de morte');
+  },
+  // O Zetti lendo o chat: a mensagem aparece, a voz dele começa logo depois, na mesma mensagem
+  async chatreal(n) {
+    await n.js("window.F=j.pc.msgs; window.novo=()=>{ j.menu(); j.comecar(2); document.querySelector('#abre').classList.remove('on'); j.quieto(); j.cenas=[]; j.lidos=[]; j.leDepois=null; j.tCorte=1e9; j.pc.msgs=[]; }; window.vz=()=>[...j.som.vozes].filter(h=>/^corte\\d/.test(h.nome)&&h.vivo).map(h=>h.nome); novo(); 1"); await espera(200);
+    ok(await n.js("j.momento('quem')"), 'há trecho para o momento'); await n.ate('j.pc.msgs.some(m=>m.q&&m.q.s)', 2000); const antes = await n.js('vz().length'); ok(antes === 0, 'primeiro a mensagem aparece'); ok(await n.ate('vz().length===1', 6000).then(() => true, () => false), 'depois a voz', await n.js('({i:j.lidos, noPc:j.noPc, calmo:j.calmo(), al:j.pc.alDur, cenas:j.cenas.length, t:+j.noiteT.toFixed(1)})')); const r = await n.js("({lida:j.pc.msgs.filter(m=>m.lida).map(m=>m.t), i:j.lidos[0], leg:document.querySelector('#leg').textContent})"); ok(r.lida.length === 1 && r.leg.includes(r.lida[0]), 'a voz lê a mesma mensagem, destacada no chat', r); if (FOTOS) await n.foto(FOTOS + '/lendo.jpg', 1);
+    ok(await n.js("(()=>{ j.chama('entregador'); return true })()"), 'chega um bicho'); await espera(400); ok(await n.js('vz().length') === 0, 'ele para de falar quando um bicho chega');
+    await n.js("novo(); j.sairPc(); j.momento('susto'); 1"); await espera(1600); ok(await n.js('vz().length===0 && !!j.leDepois'), 'longe do PC não lê'); await n.js('j.entrarPc(); 1'); ok(await n.ate('vz().length===1', 8000).then(() => true, () => false), 'lê quando volta para o PC');
+    await n.js("novo(); j.sv.voz=false; 1"); ok(!(await n.js("j.momento('quem')")), 'opção desligada: não lê'); await n.js('j.sv.voz=true; novo(); 1');
+    await n.js("j.momento('quem'); 1"); await n.ate('vz().length===1', 8000); await n.js("j.evento('donate',{}); 1"); await espera(300); ok(await n.js('!(j.pc.alDur>0)'), 'donate espera ele terminar'); ok(await n.ate('j.pc.alDur>0', 12000).then(() => true, () => false), 'e vem depois');
+    await n.js("novo(); j.p.bateria=20.3; j.p.avisouBaixa=false; 1"); ok(await n.ate("j.lidos.length>0", 6000).then(() => true, () => false), 'luz piscando puxa a mensagem sobre a luz');
+    await n.js("novo(); j.tCorte=0; 1"); ok(await n.ate('vz().length===1', 10000).then(() => true, () => false), 'também lê o chat sozinho de tempos em tempos');
   },
   // Meta, pedidos, mensagem amaldiçoada, gaveta, porta que abre sozinha, sustos e segredos
   async regras(n) {
