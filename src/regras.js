@@ -1,0 +1,74 @@
+// Constantes compartilhadas entre a lógica, os gráficos, o áudio e as ferramentas.
+// Convenção de ângulo: yaw 0 = olhando para o monitor (-Z); positivo = girar para a direita (+X).
+
+export const LIVES = ['vovo', 'mari', 'corredor', 'zetti'];
+export const LOCAL = { FORA: -1, VOVO: 0, MARI: 1, CORREDOR: 2, QUARTO: 3 };
+
+export const CABECA = [0, 1.2, 0];
+export const PORTA_POS = [1.18, 1.25, 3.3];
+
+// Esconderijos do Lurker: posição do ROSTO e giro do corpo (radianos, 0 = virado para +Z)
+export const ESCONDERIJOS = [
+  { id: 'guarda-roupa', pos: [1.6, 1.42, 1.22], onde: 'no guarda-roupa' },
+  { id: 'cortina', pos: [-1.98, 1.36, 1.12], onde: 'atrás da cortina' },
+  { id: 'cama', pos: [-1.62, 1.02, 2.35], onde: 'em cima da cama' },
+  { id: 'canto', pos: [1.98, 1.62, 2.72], onde: 'no canto da porta' },
+  { id: 'teto', pos: [-0.35, 2.12, 2.75], onde: 'no teto' },
+];
+
+export const HORA_SEG = 50; // segundos reais por hora do jogo
+export const HORAS = 6;
+
+export const BICHOS = {
+  entregador: {
+    nome: 'O ENTREGADOR',
+    regra: 'Feche a porta antes de ele chegar.',
+    dica: 'Ouviu botas no corredor? Sai do PC, vira pra porta e FECHA. Só abre quando os passos forem embora.',
+    morte: 'SEU PEDIDO CHEGOU',
+  },
+  lurker: {
+    nome: 'O LURKER',
+    regra: 'Ache no escuro e meta a lanterna na cara dele.',
+    dica: 'Ele respira perto. Segue o som no fone, acha os olhos no escuro e segura a lanterna no rosto dele.',
+    morte: 'ELE SÓ ESTAVA ASSISTINDO',
+  },
+  moderadora: {
+    nome: 'A MODERADORA',
+    regra: 'Feche os olhos até o canto parar.',
+    dica: 'Se ouvir a mulher cantarolando, fecha os olhos. Só abre quando o canto sumir por completo.',
+    morte: 'VOCÊ FOI BANIDO',
+  },
+  lag: {
+    nome: 'O LAG',
+    regra: 'Não olhe e não mexa em NADA.',
+    dica: 'Se tudo começar a travar, solta o mouse e o teclado. Nem um pixel. Espera destravar.',
+    morte: 'CONEXÃO PERDIDA',
+  },
+};
+
+// Nível de cada bicho por noite (0 a 20) e quanto ele sobe por hora.
+export const NOITES = [
+  { nome: 'NOITE 1', sub: 'só mais uma live', n: { entregador: 5, lurker: 4, moderadora: 0, lag: 0 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 1.3, lag: 0 } },
+  { nome: 'NOITE 2', sub: 'mds, que calor é esse', n: { entregador: 6, lurker: 6, moderadora: 4, lag: 2 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 0.5, lag: 0.7 } },
+  { nome: 'NOITE 3', sub: 'tem alguém no corredor', n: { entregador: 9, lurker: 8, moderadora: 7, lag: 7 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.5, lag: 0.5 } },
+  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', n: { entregador: 12, lurker: 11, moderadora: 10, lag: 10 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.5, lag: 0.5 } },
+  { nome: 'NOITE 5', sub: 'a última live', n: { entregador: 15, lurker: 14, moderadora: 13, lag: 13 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 6', sub: 'pesadelo', n: { entregador: 19, lurker: 19, moderadora: 18, lag: 18 }, sobe: { entregador: 0.4, lurker: 0.4, moderadora: 0.4, lag: 0.4 } },
+];
+
+// Consumo da bateria do PC, em % por segundo.
+export const GASTO = { base: 0.09, pc: 0.24, liveAberta: 0.12, lanterna: 1.0, porta: 0.7, recarga: 0.34 };
+
+export const yawPara = (p) => Math.atan2(p[0] - CABECA[0], -(p[2] - CABECA[2]));
+export const pitchPara = (p) => Math.atan2(p[1] - CABECA[1], Math.hypot(p[0] - CABECA[0], p[2] - CABECA[2]));
+export const difAng = (a, b) => { let d = (a - b) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+// Ângulo entre a direção do olhar e um ponto do quarto
+export function anguloAte(yaw, pitch, p) {
+  const dx = p[0] - CABECA[0], dy = p[1] - CABECA[1], dz = p[2] - CABECA[2];
+  const l = Math.hypot(dx, dy, dz) || 1;
+  const c = Math.cos(pitch);
+  const d = (Math.sin(yaw) * c * dx + Math.sin(pitch) * dy - Math.cos(yaw) * c * dz) / l;
+  return Math.acos(clamp(d, -1, 1));
+}

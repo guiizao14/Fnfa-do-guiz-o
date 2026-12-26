@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>ZETTI: A ÚLTIMA LIVE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Jogo de terror 3D no navegador: vigie 4 lives, ouça no fone e sobreviva até as 6h.">
+<meta name="theme-color" content="#07060c">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%238b4dff'/%3E%3Cpath d='M9 9h14l-9 14h9' fill='none' stroke='%23fff' stroke-width='4'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="tela"></canvas>
+
+<div id="hud">
+  <div id="hora">00:00</div>
+  <div id="bat"><em>PC</em><u><i></i></u><span>100%</span></div>
+  <div id="mira"><span></span></div>
+  <div id="leg"></div>
+  <div id="dica"></div>
+  <div id="abre"><b></b><span></span></div>
+  <div id="queda">A ENERGIA DA CASA CAIU</div>
+  <div id="botoes"><button id="b-pausa">II</button><button id="b-pc">PC</button><button id="b-porta">PORTA</button><button id="b-olho">OLHOS</button><button id="b-luz">LUZ</button></div>
+</div>
+<div id="fps"></div>
+
+<section class="tela on" id="t-carga"><h1 class="logo">ZETTI<small>A ÚLTIMA LIVE</small></h1><div id="barra"><i></i></div><p id="carga">abrindo a live…</p></section>
+
+<section class="tela" id="t-aviso"><div class="caixa">
+  <h2>Coloque o fone</h2>
+  <p>O som é em 3D. É ouvindo que você descobre de onde eles vêm.</p>
+  <p class="fraco">Este jogo tem sustos, gritos e luzes piscando. Se você tem sensibilidade à luz, ligue “Reduzir flashes” nas opções.</p>
+  <button id="bt-entrar" class="forte">Entrar na live</button>
+</div></section>
+
+<section class="tela esq" id="t-menu">
+  <h1 class="logo">ZETTI<small>A ÚLTIMA LIVE</small></h1>
+  <nav><button id="bt-cont" class="forte" hidden>CONTINUAR</button><button id="bt-nova">NOVA LIVE</button><button id="bt-noites">NOITES</button><button id="bt-pers">NOITE PERSONALIZADA</button><button id="bt-como">COMO JOGAR</button><button id="bt-op">OPÇÕES</button></nav>
+  <p class="rodape">Jogo de fã. Nomes do chat e histórias são inventados.</p>
+</section>
+
+<section class="tela" id="t-noites"><div class="caixa larga"><h2>Noites</h2><div id="noites"></div><button data-volta>Voltar</button></div></section>
+<section class="tela" id="t-pers"><div class="caixa"><h2>Noite personalizada</h2><p>De 0 (dormindo) a 20 (sem piedade).</p><div id="pers-l" class="linhas"></div><button id="pers-ir" class="forte">Começar</button><button data-volta>Voltar</button></div></section>
+
+<section class="tela" id="t-como"><div class="caixa larga"><h2>Como jogar</h2>
+  <p>Aguente ao vivo da meia-noite às 6h. Pelo PC você vê as 4 lives e por onde eles andam. No PC a bateria gasta. Fora dele, recarrega.</p>
+  <div id="cartas"></div>
+  <dl class="teclas"><div><dt>Mouse</dt><dd>olhar / cursor do PC</dd></div><div><dt>Botão direito ou Q</dt><dd>entrar e sair do PC</dd></div><div><dt>Clique ou F</dt><dd>segurar a lanterna</dd></div><div><dt>Espaço</dt><dd>segurar para fechar os olhos</dd></div><div><dt>E</dt><dd>porta (olhando para ela)</dd></div><div><dt>1 a 4</dt><dd>abrir uma live no PC</dd></div><div><dt>A / D</dt><dd>girar a cadeira</dd></div><div><dt>Esc</dt><dd>pausar</dd></div></dl>
+  <button data-volta>Voltar</button></div></section>
+
+<section class="tela" id="t-opcoes"><div class="caixa"><h2>Opções</h2><div class="linhas">
+  <label><span>Volume</span><input id="o-vol" type="range" min="0" max="1" step="0.01"></label>
+  <label><span>Sensibilidade</span><input id="o-sens" type="range" min="0.2" max="3" step="0.05"></label>
+  <label><span>Gráficos</span><select id="o-qual"><option value="leve">Leve</option><option value="medio">Médio</option><option value="alto">Alto</option></select></label>
+  <label><span>Reduzir flashes</span><input id="o-fla" type="checkbox"></label>
+  <label><span>Legendas dos sons</span><input id="o-leg" type="checkbox"></label>
+  <label><span>Música</span><input id="o-mus" type="checkbox"></label>
+  <label><span>Mostrar FPS</span><input id="o-fps" type="checkbox"></label>
+</div><button data-volta>Voltar</button></div></section>
+
+<section class="tela" id="t-pausa"><div class="caixa"><h2>Pausado</h2><button id="p-volta" class="forte">Voltar para a live</button><button id="p-op">Opções</button><button id="p-menu">Sair para o menu</button></div></section>
+<section class="tela" id="t-morte"><div class="caixa nua"><p id="m-q" class="quem"></p><h2 id="m-t" class="grito"></h2><p id="m-d"></p><p id="m-s" class="fraco"></p><button id="m-de" class="forte">Tentar de novo</button><button id="m-menu">Menu</button></div></section>
+<section class="tela" id="t-vitoria"><div class="caixa nua"><p class="relogio">06:00</p><h2 id="v-t"></h2><p id="v-s"></p><p id="v-x" class="fraco"></p><button id="v-prox" class="forte">Próxima noite</button><button id="v-menu">Menu</button></div></section>
+<!--DADOS-->
+<script type="module">/*JS*/</script>
+</body>
+</html>

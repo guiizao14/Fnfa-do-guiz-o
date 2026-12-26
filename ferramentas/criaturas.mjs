@@ -1,0 +1,355 @@
+// Escultura dos personagens. Tudo original, descrito por funções de distância.
+// Cada personagem = lista de partes rígidas { nome, pai, em:[x,y,z], f, c, de, ate, passo }.
+import { esf, elip, caps, cx, toro, smin, smax, rot, fbm, ruido } from './sdf.mjs';
+import { CAM } from '../src/camadas.js';
+
+const { min, max, abs, sqrt, sin, cos, hypot, PI, atan2, floor } = Math;
+const mix = (a, b, t) => { t = t < 0 ? 0 : t > 1 ? 1 : t; return [0, 1, 2].map((i) => a[i] + (b[i] - a[i]) * t); };
+const passo = (a, b, x) => { const t = min(1, max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+const mat = (c, l, r, e = 0) => [c[0], c[1], c[2], l, r, e];
+
+// Mão comprida; aponta para -Y. s = lado (+1/-1), g = quanto os dedos curvam, L = comprimento
+function mao(s, L = 0.2, g = 0.35, esp = 1) {
+  const D = [];
+  for (let i = 0; i < 4; i++) {
+    const x0 = (i - 1.5) * 0.021 * esp, a = (i - 1.5) * 0.1, k = [0.9, 1, 0.97, 0.8][i] * L;
+    let p = [x0, -0.075 * esp, 0], an = 0.12; const seg = [];
+    for (let j = 0; j < 3; j++) { const q = [p[0] + sin(a) * k * 0.3, p[1] - cos(an) * k * 0.36, p[2] + sin(an) * k * 0.36]; seg.push([p, q, (0.0098 - j * 0.0018) * esp, (0.0085 - j * 0.002) * esp]); p = q; an += g; }
+    D.push(seg);
+  }
+  const pol = [[[-s * 0.03 * esp, -0.02, 0.005], [-s * 0.062 * esp, -0.075, 0.03], 0.012 * esp, 0.01 * esp], [[-s * 0.062 * esp, -0.075, 0.03], [-s * 0.06 * esp, -0.075 - L * 0.3, 0.055], 0.0095 * esp, 0.005 * esp]];
+  return {
+    d(x, y, z) {
+      let d = elip(x, y, z, 0, -0.045, 0, 0.042 * esp, 0.055, 0.02 * esp);
+      for (const seg of D) { let q = 9; for (const [a, b, r1, r2] of seg) q = smin(q, caps(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], r1, r2), 0.006); for (const [, b, , r] of seg) q = smin(q, esf(x, y, z, b[0], b[1], b[2], r * 1.12), 0.004); d = smin(d, q, 0.012); }
+      let p = 9; for (const [a, b, r1, r2] of pol) p = smin(p, caps(x, y, z, a[0], a[1], a[2], b[0], b[1], b[2], r1, r2), 0.008);
+      return smin(d, p, 0.016);
+    },
+    ponta: (y) => passo(-0.07 - L * 0.78, -0.07 - L * 0.98, y),
+    fundo: -0.1 - L * 1.12,
+  };
+}
+
+// ───────────────────────────── O LURKER ─────────────────────────────
+function lurker() {
+  const pele = (x, y, z) => { const v = abs(ruido(x * 34, y * 34, z * 34)), m = fbm(x * 14, y * 14, z * 14); let c = mix([0.66, 0.63, 0.62], [0.47, 0.4, 0.47], 0.5 + m * 1.4); if (v < 0.09) c = mix(c, [0.33, 0.2, 0.36], (0.09 - v) * 8); return c; };
+  const pano = (x, y, z) => mix([0.15, 0.09, 0.2], [0.09, 0.06, 0.12], 0.5 + fbm(x * 20, y * 20, z * 20) * 1.5);
+  const linha = (x) => 0.066 + 5.2 * x * x; // curva do sorriso
+  const cranio = (x, y, z) => {
+    let d = elip(x, y, z, 0, 0.165, 0.005, 0.108, 0.142, 0.122);
+    d = smin(d, elip(x, y, z, 0, 0.075, 0.045, 0.088, 0.075, 0.082), 0.05);
+    const ax = abs(x);
+    d = smin(d, elip(ax, y, z, 0.072, 0.118, 0.074, 0.032, 0.02, 0.03), 0.03); // maçãs do rosto
+    d = smin(d, caps(ax, y, z, 0.015, 0.212, 0.115, 0.082, 0.203, 0.075, 0.014, 0.012), 0.022); // sobrancelha
+    d = smax(d, -elip(ax, y, z, 0.047, 0.168, 0.125, 0.036, 0.034, 0.036), 0.016); // órbitas
+    d = smax(d, -caps(ax, y, z, 0.007, 0.118, 0.132, 0.013, 0.132, 0.128, 0.0045), 0.004); // narinas
+    d = smax(d, -elip(ax, y, z, 0.092, 0.1, 0.055, 0.02, 0.05, 0.05), 0.03); // bochecha funda
+    d += fbm(x * 38, y * 26, z * 38) * 0.0026 + abs(ruido(x * 16, y * 70, z * 16)) * 0.0012 * passo(0.19, 0.24, y);
+    return d;
+  };
+  const boca = (x, y, z) => elip(x, y, z, 0, 0.07, 0.055, 0.082, 0.05, 0.078);
+  const superf = (x, y) => { const q = 1 - (x / 0.092) ** 2; return 0.038 + 0.083 * sqrt(max(0, q)) - 0.004; };
+  const dentes = (x, y, z, cima) => {
+    let d = 9; const P = 0.0098, i0 = floor(x / P);
+    for (let i = i0 - 1; i <= i0 + 2; i++) { const tx = (i + 0.5) * P; if (abs(tx) > 0.081) continue; const h = 0.021 + 0.008 * ruido(i * 3.7, cima ? 1 : 7, 0), yb = linha(tx) + (cima ? 0.012 : -0.013), z0 = superf(tx, yb) - 0.006, jx = 0.0022 * ruido(i * 5.1, 2, 3); d = min(d, caps(x, y, z, tx, yb, z0, tx + jx, yb + (cima ? -h : h), z0 + 0.004, 0.0052, 0.0011)); }
+    return d;
+  };
+  const capuz = (x, y, z) => {
+    let d = max(elip(x, y, z, 0, 0.165, -0.022, 0.15, 0.192, 0.165), -elip(x, y, z, 0, 0.16, -0.012, 0.135, 0.176, 0.152));
+    d = smax(d, -elip(x, y, z, 0, 0.13, 0.175, 0.118, 0.165, 0.15), 0.012);
+    return d + fbm(x * 9, y * 7, z * 9) * 0.012 + sin((y + abs(x) * 0.7) * 62) * 0.0016;
+  };
+  const olho = (x, y, z) => esf(abs(x), y, z, 0.046, 0.168, 0.094, 0.0305);
+  const corCab = (x, y, z) => {
+    if (olho(x, y, z) < 0.0014) { const r = hypot(abs(x) - 0.046, y - 0.168); return r < 0.0065 ? mat([0.01, 0.01, 0.01], CAM.LISO, 0.05, 0) : r < 0.0098 ? mat([1, 0.85, 0.4], CAM.LISO, 0.1, 1) : mat(mix([0.95, 0.93, 0.8], [0.75, 0.3, 0.25], passo(0.016, 0.03, r) * 0.8), CAM.LISO, 0.1, 2); }
+    if (min(dentes(x, y, z, true), dentes(x, y, z, false)) < 0.0012) return mat(mix([0.72, 0.66, 0.46], [0.35, 0.22, 0.12], 0.4 + ruido(x * 90, y * 60, 1) * 0.6), CAM.LISO, 0.25);
+    if (capuz(x, y, z) < 0.0018) return mat(pano(x, y, z), CAM.PANO, 0.95);
+    if (boca(x, y, z) < 0.003) return mat([0.16, 0.02, 0.03], CAM.LISO, 0.2);
+    let c = pele(x, y, z); const o = hypot(abs(x) - 0.047, (y - 0.166) * 1.1); c = mix(c, [0.16, 0.09, 0.14], passo(0.056, 0.026, o)); const b = abs(y - linha(x)); if (abs(x) < 0.1 && z > 0.03) c = mix(c, [0.3, 0.05, 0.07], passo(0.02, 0.006, b));
+    return mat(c, CAM.PELE, 0.48);
+  };
+  const cab = (x, y, z) => {
+    let d = max(cranio(x, y, z), linha(x) + 0.004 - y); d = smax(d, -boca(x, y, z), 0.004);
+    if (z < 0) d = min(d, cranio(x, y, z) + 0.004); // nuca inteira
+    return min(d, olho(x, y, z), dentes(x, y, z, true), capuz(x, y, z));
+  };
+  const mand = (x, y, z) => { let d = max(cranio(x, y, z), y - linha(x) + 0.004, -z - 0.005); d = smax(d, -boca(x, y, z), 0.004); return min(d, dentes(x, y, z, false)); };
+  const tronco = (x, y, z) => {
+    const ax = abs(x);
+    let d = elip(x, y, z, 0, -0.12, -0.05, 0.17, 0.2, 0.125);
+    d = smin(d, elip(x, y, z, 0, -0.38, -0.06, 0.125, 0.17, 0.1), 0.09);
+    d = smin(d, caps(ax, y, z, 0.03, -0.01, -0.05, 0.19, -0.07, -0.03, 0.062, 0.058), 0.05);
+    d = smin(d, toro(x, y * 1.0, z, 0, 0.005, -0.02, 0.105, 0.045), 0.05); // gola caída
+    d += fbm(x * 8, y * 6, z * 8) * 0.024 + sin(y * 48 + x * 14 + fbm(x * 6, y * 6, z * 6) * 9) * 0.0042;
+    let p = 9; // pernas encolhidas
+    p = min(p, caps(ax, y, z, 0.09, -0.5, -0.03, 0.17, -0.42, 0.24, 0.062, 0.045)); p = smin(p, caps(ax, y, z, 0.17, -0.42, 0.24, 0.13, -0.78, 0.14, 0.043, 0.03), 0.03); p = smin(p, caps(ax, y, z, 0.13, -0.79, 0.13, 0.15, -0.81, 0.29, 0.03, 0.022), 0.025);
+    return smin(d, p + fbm(x * 18, y * 18, z * 18) * 0.005, 0.03);
+  };
+  const braco = (s) => ({ f: (x, y, z) => caps(x, y, z, 0, 0.02, 0, s * 0.01, -0.33, 0.01, 0.05, 0.036) + fbm(x * 12, y * 10, z * 12) * 0.012 + sin(y * 70 + x * 20) * 0.002, c: (x, y, z) => mat(pano(x, y, z), CAM.PANO, 0.95) });
+  const ante = (s) => { const m = mao(s, 0.235, 0.32, 1.02); const manga = (x, y, z) => max(caps(x, y, z, 0, 0.02, 0, 0, -0.17, 0, 0.041, 0.047), -(y + 0.16 + ruido(x * 50, 0, z * 50) * 0.02)) + fbm(x * 14, y * 12, z * 14) * 0.009; const osso = (x, y, z) => smin(caps(x, y, z, 0, 0, 0, 0, -0.36, 0, 0.026, 0.017), m.d(x, y + 0.36, z), 0.02) + fbm(x * 40, y * 25, z * 40) * 0.0018; return { f: (x, y, z) => min(manga(x, y, z), osso(x, y, z)), c: (x, y, z) => manga(x, y, z) < osso(x, y, z) ? mat(pano(x, y, z), CAM.PANO, 0.95) : mat(mix(pele(x, y, z), [0.07, 0.05, 0.06], m.ponta(y + 0.36)), CAM.PELE, 0.45), fundo: -0.36 + m.fundo }; };
+  const A = ante(1), B = ante(-1), P = braco(1), Q = braco(-1);
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: tronco, c: (x, y, z) => mat(pano(x, y, z), CAM.PANO, 0.95), de: [-0.32, -0.9, -0.3], ate: [0.32, 0.14, 0.4], passo: 0.0125 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 0.03, 0.05], f: cab, c: corCab, de: [-0.19, -0.06, -0.24], ate: [0.19, 0.4, 0.2], passo: 0.0045 },
+    { nome: 'mandibula', pai: 'cabeca', em: [0, 0, 0], f: mand, c: corCab, de: [-0.12, -0.06, -0.03], ate: [0.12, 0.13, 0.17], passo: 0.004 },
+    { nome: 'bracoD', pai: 'tronco', em: [0.21, -0.07, -0.03], ...P, de: [-0.09, -0.42, -0.09], ate: [0.1, 0.1, 0.1], passo: 0.011 },
+    { nome: 'anteD', pai: 'bracoD', em: [0.01, -0.33, 0.01], ...A, de: [-0.13, A.fundo - 0.02, -0.08], ate: [0.13, 0.08, 0.24], passo: 0.0058 },
+    { nome: 'bracoE', pai: 'tronco', em: [-0.21, -0.07, -0.03], ...Q, de: [-0.1, -0.42, -0.09], ate: [0.09, 0.1, 0.1], passo: 0.011 },
+    { nome: 'anteE', pai: 'bracoE', em: [-0.01, -0.33, 0.01], ...B, de: [-0.13, B.fundo - 0.02, -0.08], ate: [0.13, 0.08, 0.24], passo: 0.0058 },
+  ];
+}
+
+// ─────────────────────────── O ENTREGADOR ───────────────────────────
+function entregador() {
+  const suj = (x, y, z) => fbm(x * 7 + 3, y * 7, z * 7, 4);
+  const capa = (x, y, z) => mix([0.78, 0.29, 0.05], [0.3, 0.12, 0.05], 0.38 + suj(x, y, z) * 1.5);
+  const FAIXA = [0.86, 0.88, 0.84];
+  const casco = (x, y, z) => { let d = elip(x, y, z, 0, 0.17, -0.01, 0.146, 0.165, 0.172); return smin(d, elip(x, y, z, 0, 0.09, 0.055, 0.118, 0.08, 0.128), 0.05); };
+  const visor = (x, y, z) => cx(x, y - 0.012 * sin((x + 0.1) * 5), z, 0, 0.185, 0.2, 0.128, 0.05, 0.2, 0.045);
+  const corte = 0.108;
+  const dentesE = (x, y, z, cima) => { let d = 9; const P = 0.0175, i0 = floor(x / P); for (let i = i0 - 1; i <= i0 + 2; i++) { const tx = (i + 0.5) * P; if (abs(tx) > 0.098) continue; const zz = 0.052 + 0.125 * sqrt(max(0, 1 - (tx / 0.118) ** 2)) - 0.013, h = 0.032 + 0.013 * ruido(i * 4.3, cima ? 2 : 9, 0); d = min(d, caps(x, y, z, tx, corte + (cima ? 0.014 : -0.018), zz, tx + 0.003 * ruido(i, 5, 5), corte + (cima ? -h : h) * 0.8, zz + 0.004, 0.0085, 0.0013)); } return d; };
+  const cabeca = (x, y, z) => {
+    const c = casco(x, y, z); let d = smax(c, -max(visor(x, y, z), -(c + 0.02)), 0.006);
+    d = min(d, max(c + 0.016, visor(x, y, z) - 0.02)); // viseira funda
+    d = smin(d, max(toro(x, y, z, 0, 0.245, 0.0, 0.15, 0.007), -z), 0.008);
+    d = max(d, corte + 0.004 - y); d = smax(d, -elip(x, y, z, 0, 0.09, 0.07, 0.094, 0.055, 0.1), 0.006);
+    d = min(d, caps(x, y, z, 0, -0.09, -0.02, 0, 0.1, -0.02, 0.062, 0.07) + fbm(x * 30, y * 30, z * 30) * 0.004, dentesE(x, y, z, true));
+    d = min(d, cx(abs(x), y, z, 0.148, 0.18, 0.0, 0.012, 0.03, 0.03, 0.01));
+    const ol = min(esf(x, y, z, 0.05, 0.188, 0.132, 0.02), esf(x, y, z, -0.047, 0.182, 0.13, 0.024));
+    return min(d, ol);
+  };
+  const corCab = (x, y, z) => {
+    const o1 = hypot(x - 0.05, y - 0.188), o2 = hypot(x + 0.047, y - 0.182);
+    if (esf(x, y, z, 0.05, 0.188, 0.132, 0.02) < 0.0016 || esf(x, y, z, -0.047, 0.182, 0.13, 0.024) < 0.0016) return min(o1, o2) < 0.0055 ? mat([0.02, 0, 0], CAM.LISO, 0.1) : mat([1, 0.42, 0.06], CAM.LISO, 0.2, 1);
+    if (min(dentesE(x, y, z, true), dentesE(x, y, z, false)) < 0.0015) return mat(mix([0.76, 0.68, 0.5], [0.3, 0.15, 0.08], 0.35 + ruido(x * 80, y * 50, 2) * 0.6), CAM.LISO, 0.28);
+    if (y < 0.09 && z < 0.03 && hypot(x, z + 0.02) < 0.085) return mat([0.12, 0.05, 0.05], CAM.PELE, 0.6);
+    if (elip(x, y, z, 0, 0.09, 0.07, 0.094, 0.055, 0.1) < 0.004) return mat([0.2, 0.02, 0.02], CAM.PELE, 0.15);
+    if (visor(x, y, z) < 0.012 && z > 0.03 && casco(x, y, z) < -0.004) { const r = abs(ruido(x * 26, y * 26, 3)); return mat(r < 0.05 ? [0.5, 0.5, 0.55] : [0.012, 0.012, 0.02], CAM.LISO, 0.06); }
+    const f = abs(x) < 0.018 || (abs(x) > 0.03 && abs(x) < 0.036); const arr = passo(0.12, 0.3, fbm(x * 30, y * 9, z * 30));
+    return mat(mix(f ? [0.8, 0.3, 0.06] : [0.055, 0.055, 0.065], [0.33, 0.32, 0.3], arr * 0.8), CAM.METAL, 0.24);
+  };
+  const mand = (x, y, z) => { const c = casco(x, y, z); let d = max(c, y - corte + 0.004, -z + 0.0); d = smax(d, -elip(x, y, z, 0, 0.095, 0.07, 0.094, 0.055, 0.1), 0.006); return min(d, dentesE(x, y, z, false)); };
+  const tronco = (x, y, z) => {
+    const ax = abs(x), t = passo(1.45, 0.62, y);
+    let d = elip(x, y, z, 0, 1.38, 0, 0.225, 0.2, 0.15);
+    d = smin(d, caps(ax, y, z, 0.06, 1.53, -0.01, 0.235, 1.49, -0.01, 0.075, 0.072), 0.07);
+    d = smin(d, elip(x, y, z, 0, 1.1, 0.01, 0.185, 0.34, 0.14), 0.09);
+    const a = atan2(z, x), R = 0.19 + 0.09 * t + 0.014 * sin(a * 9 + y * 3) * t + 0.01 * sin(a * 17 - y * 5) * t; // saia da capa
+    const saia = max((hypot(x * 0.86, z * 1.12) - R) * 0.8, y - 1.15, 0.6 + 0.035 * ruido(x * 13, 0, z * 13) - y);
+    d = smin(d, saia, 0.06);
+    d = smin(d, toro(x, y, z, 0, 1.6, -0.015, 0.082, 0.032), 0.02);
+    d += fbm(x * 9, y * 5, z * 9) * 0.02 + sin(y * 30 + x * 18 + fbm(x * 5, y * 4, z * 5) * 10) * 0.0035;
+    d = smax(d, -caps(x, y, z, 0, 0.7, 0.24, 0, 1.55, 0.155, 0.005), 0.006); // zíper
+    for (const s of [1, -1]) d = smin(d, max(abs(x - s * 0.125) - 0.022, abs(hypot(x * 0.9, z, 0) - 0.166) - 0.012, 1.14 - y, y - 1.6), 0.006); // alças
+    return d;
+  };
+  const corTr = (x, y, z) => {
+    if (abs(abs(x) - 0.125) < 0.023 && y > 1.14 && y < 1.57 && z > 0.05) return mat([0.05, 0.05, 0.055], CAM.TECIDO, 0.9);
+    if ((abs(y - 1.03) < 0.027 || abs(y - 1.24) < 0.027) && fbm(x * 22, y * 22, z * 22) < 0.24) return mat(FAIXA, CAM.TECIDO, 0.35, 3);
+    if (y < 0.7) return mat(mix(capa(x, y, z), [0.08, 0.05, 0.04], passo(0.75, 0.58, y)), CAM.PANO, 0.5);
+    return mat(capa(x, y, z), CAM.PANO, 0.42);
+  };
+  const manga = (L) => (x, y, z) => caps(x, y, z, 0, 0.02, 0, 0, -L, 0, 0.074, 0.06) + fbm(x * 11, y * 7, z * 11) * 0.018 + sin(y * 52 + x * 22 + z * 15) * 0.003;
+  const corMg = (x, y, z) => abs(y + 0.2) < 0.022 ? mat(FAIXA, CAM.TECIDO, 0.35, 3) : mat(capa(x, y + 1.4, z), CAM.PANO, 0.42);
+  const ante = (s) => { const m = mao(s, 0.2, 0.42, 1.3), mg = (x, y, z) => max(manga(0.3)(x, y, z), -0.3 - y) , pu = (x, y, z) => toro(x, y, z, 0, -0.3, 0, 0.05, 0.014), lu = (x, y, z) => smin(caps(x, y, z, 0, -0.28, 0, 0, -0.36, 0, 0.036, 0.034), m.d(x, y + 0.36, z), 0.02) + fbm(x * 30, y * 30, z * 30) * 0.002; return { f: (x, y, z) => min(mg(x, y, z), pu(x, y, z), lu(x, y, z)), c: (x, y, z) => lu(x, y, z) < min(mg(x, y, z), pu(x, y, z)) ? mat(mix([0.045, 0.045, 0.05], [0.16, 0.03, 0.02], passo(0.1, 0.4, fbm(x * 20, y * 20, z * 20) + (y < -0.5 ? 0.2 : 0))), CAM.COURO, 0.5) : corMg(x, y + 0.05, z), fundo: -0.36 + m.fundo }; };
+  const coxa = (x, y, z) => caps(x, y, z, 0, 0.03, 0, 0, -0.43, 0.01, 0.092, 0.066) + fbm(x * 9, y * 7, z * 9) * 0.02 + sin(y * 38 + x * 20) * 0.0025;
+  const bota = (x, y, z) => { let d = smin(caps(x, y, z, 0, -0.17, -0.005, 0, -0.38, -0.005, 0.066, 0.056), elip(x, y, z, 0, -0.405, 0.06, 0.056, 0.05, 0.125), 0.05); d = max(d, -0.455 - y); return min(smin(d, max(elip(x, y, z, 0, -0.43, 0.05, 0.064, 0.05, 0.145), abs(y + 0.44) - 0.018), 0.008), toro(x, y, z, 0, -0.165, -0.005, 0.06, 0.012)) + abs(sin(y * 95)) * (y > -0.36 && z > 0.03 ? 0.003 : 0); };
+  const canela = (x, y, z) => min(caps(x, y, z, 0, 0.0, 0.0, 0, -0.2, 0, 0.066, 0.055) + fbm(x * 10, y * 8, z * 10) * 0.016, bota(x, y, z));
+  const corCan = (x, y, z) => bota(x, y, z) < 0.002 ? mat(mix([0.05, 0.045, 0.045], [0.22, 0.17, 0.11], passo(-0.3, -0.46, y) * (0.5 + fbm(x * 20, y * 20, z * 20))), CAM.COURO, 0.42) : mat([0.075, 0.08, 0.1], CAM.PANO, 0.85);
+  const bolsa = (x, y, z) => { let d = cx(x, y, z, 0, 0, 0, 0.225, 0.24, 0.2, 0.03) + fbm(x * 6, y * 6, z * 6) * 0.016; d = min(d, cx(x, y, z, 0, 0.215, 0, 0.234, 0.038, 0.21, 0.02) + fbm(x * 9, y * 9, z * 9) * 0.008); return smin(d, max(abs(abs(x) - 0.13) - 0.016, abs(z + 0.2) - 0.008, abs(y) - 0.24), 0.006); };
+  const corBolsa = (x, y, z) => {
+    const b = z < -0.15, r = hypot(x, y + 0.03);
+    if (b) { // carinha sorridente pichada
+      const ex = abs(abs(x) - 0.055), ey = abs(y - 0.02), xis = max(ex, ey) < 0.024 && abs(ex - ey) < 0.0075, bo = abs(r - 0.1) < 0.008 && y < -0.055, dente = y < -0.05 && r > 0.082 && r < 0.12 && abs(((x * 60) % 1 + 1) % 1 - 0.5) < 0.1 && y < -0.075;
+      if (xis || bo || dente || abs(r - 0.14) < 0.007) return mat([0.03, 0.02, 0.02], CAM.TECIDO, 0.7);
+    }
+    if (abs(abs(y) - 0.0) < 0.0 || (abs(z) < 0.19 && abs(x) > 0.2 && abs(y + 0.02) < 0.028)) return mat(FAIXA, CAM.TECIDO, 0.35, 3);
+    return mat(mix([0.82, 0.24, 0.06], [0.24, 0.08, 0.05], 0.3 + suj(x + 2, y * 1.3, z) * 1.6), CAM.TECIDO, 0.6);
+  };
+  const sacola = (x, y, z) => { const am = fbm(x * 13, y * 13, z * 13, 4) * 0.045; let d = elip(x, y, z, 0, -0.2, 0, 0.125, 0.15, 0.085) + am; d = smin(d, caps(x, y, z, 0, -0.1, 0, 0, -0.03, 0, 0.055, 0.02) + am * 0.5, 0.05); return min(d, toro(x, y, z, 0, 0.0, 0, 0.036, 0.007, 'x')); };
+  const A = ante(1), B = ante(-1), M = manga(0.32);
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: tronco, c: corTr, de: [-0.36, 0.53, -0.32], ate: [0.36, 1.7, 0.32], passo: 0.0125 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 1.62, 0.02], f: cabeca, c: corCab, de: [-0.19, -0.1, -0.21], ate: [0.19, 0.36, 0.22], passo: 0.0052 },
+    { nome: 'mandibula', pai: 'cabeca', em: [0, 0, 0], f: mand, c: corCab, de: [-0.15, -0.02, -0.02], ate: [0.15, 0.17, 0.22], passo: 0.0046 },
+    { nome: 'mochila', pai: 'tronco', em: [0, 1.28, -0.36], f: bolsa, c: corBolsa, de: [-0.27, -0.28, -0.25], ate: [0.27, 0.28, 0.25], passo: 0.0088 },
+    { nome: 'bracoD', pai: 'tronco', em: [0.255, 1.485, -0.01], f: M, c: corMg, de: [-0.12, -0.42, -0.12], ate: [0.12, 0.13, 0.12], passo: 0.0125 },
+    { nome: 'anteD', pai: 'bracoD', em: [0, -0.32, 0], ...A, de: [-0.16, A.fundo - 0.02, -0.1], ate: [0.16, 0.12, 0.25], passo: 0.0072 },
+    { nome: 'sacola', pai: 'anteD', em: [0, -0.46, 0.05], f: sacola, c: (x, y, z) => mat(mix([0.82, 0.82, 0.8], [0.42, 0.02, 0.02], passo(0.0, 0.3, fbm(x * 9 + 4, y * 9, z * 9) - (y + 0.18) * 1.6)), CAM.LISO, 0.3), de: [-0.17, -0.38, -0.13], ate: [0.17, 0.06, 0.13], passo: 0.0085 },
+    { nome: 'bracoE', pai: 'tronco', em: [-0.255, 1.485, -0.01], f: M, c: corMg, de: [-0.12, -0.42, -0.12], ate: [0.12, 0.13, 0.12], passo: 0.0125 },
+    { nome: 'anteE', pai: 'bracoE', em: [0, -0.32, 0], ...B, de: [-0.16, B.fundo - 0.02, -0.1], ate: [0.16, 0.12, 0.25], passo: 0.0072 },
+    { nome: 'coxaD', pai: 'tronco', em: [0.105, 0.9, 0], f: coxa, c: () => mat([0.075, 0.08, 0.1], CAM.PANO, 0.85), de: [-0.12, -0.52, -0.12], ate: [0.12, 0.14, 0.12], passo: 0.014 },
+    { nome: 'canelaD', pai: 'coxaD', em: [0, -0.43, 0.01], f: canela, c: corCan, de: [-0.1, -0.5, -0.12], ate: [0.1, 0.09, 0.22], passo: 0.01 },
+    { nome: 'coxaE', pai: 'tronco', em: [-0.105, 0.9, 0], f: coxa, c: () => mat([0.075, 0.08, 0.1], CAM.PANO, 0.85), de: [-0.12, -0.52, -0.12], ate: [0.12, 0.14, 0.12], passo: 0.014 },
+    { nome: 'canelaE', pai: 'coxaE', em: [0, -0.43, 0.01], f: canela, c: corCan, de: [-0.1, -0.5, -0.12], ate: [0.1, 0.09, 0.22], passo: 0.01 },
+  ];
+}
+
+// ─────────────────────────── A MODERADORA ───────────────────────────
+function moderadora() {
+  const pele = (x, y, z) => { const v = abs(ruido(x * 30, y * 30, z * 30)); let c = mix([0.72, 0.75, 0.7], [0.45, 0.52, 0.46], 0.5 + fbm(x * 12, y * 12, z * 12) * 1.4); return v < 0.07 ? mix(c, [0.12, 0.3, 0.2], (0.07 - v) * 10) : c; };
+  const rosto = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 0.15, 0.01, 0.088, 0.135, 0.1);
+    d = smin(d, elip(x, y, z, 0, 0.055, 0.045, 0.05, 0.055, 0.05), 0.05);
+    d = smin(d, elip(ax, y, z, 0.058, 0.115, 0.06, 0.024, 0.016, 0.024), 0.025);
+    d = smin(d, caps(x, y, z, 0, 0.23, 0.095, 0, 0.255, 0.075, 0.018), 0.03);
+    d = smax(d, -elip(x, y, z, 0, 0.168, 0.125, 0.034, 0.062, 0.045), 0.012); // olho vertical único
+    d = smax(d, -elip(ax, y, z, 0.075, 0.075, 0.05, 0.02, 0.045, 0.04), 0.025);
+    const yb = 0.062 - 9 * x * x * 0.4; d = smax(d, -caps(ax, y, z, 0, 0.066, 0.094, 0.036, 0.056, 0.074, 0.0032), 0.004);
+    return d + fbm(x * 40, y * 26, z * 40) * 0.0018 + 0 * yb;
+  };
+  const olho = (x, y, z) => elip(x, y, z, 0, 0.168, 0.078, 0.031, 0.056, 0.034);
+  const cabelo = (x, y, z) => {
+    const ax = abs(x), a = atan2(z, x), fio = sin(a * 44 + fbm(x * 9, y * 3, z * 9) * 7) * 0.0032 + sin(a * 97 + y * 6) * 0.0014;
+    let d = max(elip(x, y, z, 0, 0.165, -0.018, 0.112, 0.152, 0.122), -elip(x, y, z, 0, 0.12, 0.14, 0.063, 0.2, 0.12));
+    let m = 9; for (const [px, pz, r, L] of [[0.088, 0.045, 0.034, 0.62], [0.1, -0.02, 0.042, 0.72], [0.07, -0.085, 0.05, 0.8], [0, -0.1, 0.055, 0.84]]) m = smin(m, caps(ax, y, z, px, 0.17, pz, px * 1.25 + 0.012 * sin(y * 9), 0.17 - L, pz * 1.1 - 0.02, r, 0.012), 0.03);
+    d = smin(d, m, 0.03);
+    return (d + fio) * 0.85;
+  };
+  const espadas = (x, y, z) => { // coroa de lâminas verdes atrás da cabeça
+    let d = 9; for (let i = -3; i <= 3; i++) { const an = i * 0.36, [X, Y] = rot(x, y - 0.17, an), L = 0.21 - abs(i) * 0.014; const lam = max(abs(X) - 0.014 * passo(0.19 + L, 0.19 + L - 0.07, Y), abs(z + 0.115) - 0.0035, 0.19 - Y, Y - 0.19 - L); d = min(d, lam, cx(X, Y, z, 0, 0.187, -0.115, 0.034, 0.007, 0.008, 0.004), caps(X, Y, z, 0, 0.185, -0.115, 0, 0.14, -0.115, 0.0068)); } return d;
+  };
+  const cabeca = (x, y, z) => min(rosto(x, y, z), olho(x, y, z), cabelo(x, y, z), espadas(x, y, z), caps(x, y, z, 0, -0.1, -0.01, 0, 0.06, 0.0, 0.034, 0.036));
+  const corCab = (x, y, z) => {
+    if (espadas(x, y, z) < 0.0016) return hypot(x, y - 0.17) > 0.198 ? mat([0.15, 1, 0.5], CAM.METAL, 0.2, 1) : mat([0.5, 0.42, 0.2], CAM.METAL, 0.3);
+    if (olho(x, y, z) < 0.0016) { const r = hypot(x, y - 0.168), v = abs(x) / 0.0058 + ((y - 0.168) / 0.021) ** 2; return v < 1 ? mat([0, 0.01, 0], CAM.LISO, 0.05) : r < 0.0235 ? mat(mix([0.25, 1, 0.5], [0.02, 0.5, 0.2], r / 0.0235 + ruido(atan2(y - 0.168, x) * 9, 0, 0) * 0.4), CAM.LISO, 0.08, 1) : mat(mix([0.92, 0.93, 0.86], [0.6, 0.2, 0.18], passo(0.028, 0.055, r)), CAM.LISO, 0.1, 2); }
+    if (cabelo(x, y, z) < 0.002) return mat(mix([0.028, 0.03, 0.034], [0.07, 0.08, 0.08], ruido(x * 60, y * 5, z * 60)), CAM.LISO, 0.34);
+    let c = pele(x, y, z); c = mix(c, [0.1, 0.14, 0.11], passo(0.058, 0.034, hypot(x * 1.5, (y - 0.168) * 0.8))); if (abs(y - 0.063) < 0.007 && abs(x) < 0.04 && z > 0) c = [0.12, 0.02, 0.03];
+    return mat(c, CAM.PELE, 0.42);
+  };
+  const vestido = (x, y, z) => {
+    const ax = abs(x), a = atan2(z, x), t = passo(1.35, 0.05, y);
+    let d = elip(x, y, z, 0, 1.62, 0, 0.14, 0.2, 0.095); d = smin(d, caps(ax, y, z, 0.03, 1.8, -0.01, 0.15, 1.755, -0.01, 0.034, 0.036), 0.05); d = smin(d, elip(x, y, z, 0, 1.36, 0, 0.098, 0.2, 0.078), 0.07);
+    const R = 0.1 + 0.27 * t * t + 0.1 * t + (0.02 * sin(a * 7 + y * 1.6) + 0.012 * sin(a * 15 - y * 3)) * (0.3 + t);
+    const saia = max((hypot(x, z * 1.15) - R) * 0.7, y - 1.36, 0.06 + 0.16 * abs(ruido(a * 3.4, 1, 0)) + 0.05 * ruido(a * 9, 4, 0) - y);
+    d = smin(d, saia, 0.07); d = smin(d, toro(x, y, z, 0, 1.86, -0.005, 0.045, 0.016), 0.02);
+    return d + fbm(x * 12, y * 5, z * 12) * 0.008;
+  };
+  const corV = (x, y, z) => { const r = abs(ruido(x * 16, y * 11, z * 16)); let c = mix([0.035, 0.05, 0.045], [0.06, 0.09, 0.08], 0.5 + fbm(x * 8, y * 8, z * 8)); if (y > 1.3 && r < 0.045) return mat([0.08, 0.45, 0.25], CAM.TECIDO, 0.5); return mat(c, CAM.TECIDO, 0.72); };
+  const braco = (x, y, z) => caps(x, y, z, 0, 0.01, 0, 0, -0.36, 0, 0.037, 0.026) + sin(y * 60) * 0.0012 + fbm(x * 16, y * 9, z * 16) * 0.006;
+  const ante = (s) => { const m = mao(s, 0.25, 0.3, 0.92), mg = (x, y, z) => max((hypot(x, z) - (0.032 + 0.055 * passo(0.02, -0.26, y))) * 0.8, y - 0.02, -0.26 + 0.05 * ruido(atan2(z, x) * 3, 0, 0) - y, -(hypot(x, z) - (0.022 + 0.055 * passo(0.02, -0.26, y)))), os = (x, y, z) => smin(caps(x, y, z, 0, 0, 0, 0, -0.38, 0, 0.022, 0.0145), m.d(x, y + 0.38, z), 0.018) + fbm(x * 40, y * 25, z * 40) * 0.0014; return { f: (x, y, z) => min(mg(x, y, z), os(x, y, z)), c: (x, y, z) => mg(x, y, z) < os(x, y, z) ? corV(x, y, z) : mat(mix(pele(x, y, z), [0.03, 0.14, 0.09], m.ponta(y + 0.38)), CAM.PELE, 0.4), fundo: -0.38 + m.fundo }; };
+  const martelo = (x, y, z) => { let d = caps(x, y, z, 0, 0.18, 0, 0, -0.52, 0, 0.015, 0.018) + sin(y * 90) * 0.0008; const Z = z, X = x, Y = y + 0.55; d = min(d, smax(hypot(X, Y) - 0.092, abs(Z) - 0.155, 0.012)); for (const q of [0.13, 0.0, -0.13]) d = min(d, smax(hypot(X, Y) - 0.102, abs(Z - q) - (q ? 0.017 : 0.012), 0.006)); return d; };
+  const corM = (x, y, z) => { const Y = y + 0.55, r = hypot(x, Y); if (abs(z) > 0.15 && abs(r - 0.055) < 0.006) return mat([0.2, 1, 0.5], CAM.LISO, 0.3, 1); if (r < 0.11 && r > 0.0945) return mat([0.62, 0.5, 0.22], CAM.METAL, 0.28); return mat(mix([0.26, 0.12, 0.06], [0.12, 0.05, 0.03], 0.5 + ruido(x * 30, y * 30, z * 6)), CAM.MADEIRA, 0.4); };
+  const A = ante(1), B = ante(-1);
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: vestido, c: corV, de: [-0.5, 0.0, -0.46], ate: [0.5, 1.92, 0.46], passo: 0.0145 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 1.9, 0.01], f: cabeca, c: corCab, de: [-0.46, -0.75, -0.2], ate: [0.46, 0.6, 0.17], passo: 0.0058 },
+    { nome: 'bracoD', pai: 'tronco', em: [0.175, 1.755, -0.005], f: braco, c: corV, de: [-0.06, -0.42, -0.06], ate: [0.06, 0.07, 0.06], passo: 0.01 },
+    { nome: 'anteD', pai: 'bracoD', em: [0, -0.36, 0], ...A, de: [-0.12, A.fundo - 0.02, -0.1], ate: [0.12, 0.06, 0.24], passo: 0.0056 },
+    { nome: 'martelo', pai: 'anteD', em: [0, -0.47, 0.045], f: martelo, c: corM, de: [-0.12, -0.68, -0.19], ate: [0.12, 0.22, 0.19], passo: 0.0072 },
+    { nome: 'bracoE', pai: 'tronco', em: [-0.175, 1.755, -0.005], f: braco, c: corV, de: [-0.06, -0.42, -0.06], ate: [0.06, 0.07, 0.06], passo: 0.01 },
+    { nome: 'anteE', pai: 'bracoE', em: [0, -0.36, 0], ...B, de: [-0.12, B.fundo - 0.02, -0.1], ate: [0.12, 0.06, 0.24], passo: 0.0056 },
+  ];
+}
+
+// ─────────────────────────────── O LAG ───────────────────────────────
+function lag() {
+  const cor = (x, y, z, r = 0.22) => { const f = ruido(1, y * 46, 3), g = ruido(x * 5, y * 120, 9); if (f > 0.62) return mat([0.02, 0.02, 0.025], CAM.LISO, 0.12); if (g > 0.86) return mat([[1, 0.1, 0.3], [0.1, 1, 0.9], [0.3, 0.3, 1]][floor(abs(y * 97)) % 3], CAM.LISO, 0.3, 2); return mat(mix([0.8, 0.81, 0.84], [0.5, 0.51, 0.56], 0.35 + fbm(x * 9, y * 9, z * 9)), CAM.LISO, r); };
+  const cabeca = (x, y, z) => { let d = elip(x, y, z, 0, 0.14, 0, 0.098, 0.145, 0.112); d = smax(d, z - 0.066, 0.02); d = smin(d, max(abs(hypot(x, (y - 0.14) * 0.72) - 0.083) - 0.004, abs(z - 0.066) - 0.005), 0.004); return min(d, caps(x, y, z, 0, -0.06, -0.01, 0, 0.05, -0.01, 0.034)); };
+  const corCab = (x, y, z) => {
+    const Y = y - 0.14, r = hypot(x, Y);
+    if (z > 0.055 && hypot(x, Y * 0.72) < 0.082) { // tela preta com a bolinha de "carregando"
+      const a = ((atan2(x, Y) / (PI * 2)) + 1) % 1, k = floor(a * 8 + 0.5) % 8, ak = (k / 8) * PI * 2, d = hypot(x - sin(ak) * 0.046, Y - cos(ak) * 0.046);
+      if (d < 0.0095) return mat([1, 1, 1], CAM.LISO, 0.3, 10 + k);
+      return mat([0.008, 0.008, 0.012], CAM.LISO, 0.04);
+    }
+    return cor(x, y + 1.6, z);
+  };
+  const tronco = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 1.36, 0, 0.158, 0.185, 0.1); d = smin(d, caps(ax, y, z, 0.05, 1.49, 0, 0.185, 1.47, 0, 0.052, 0.05), 0.05);
+    d = min(d, elip(x, y, z, 0, 1.13, 0, 0.085, 0.095, 0.07)); d = min(d, smin(elip(x, y, z, 0, 0.98, 0, 0.135, 0.095, 0.095), esf(ax, y, z, 0.085, 0.92, 0, 0.068), 0.04));
+    return smax(d, -max(abs(y - 1.19) - 0.003, 0.04 - hypot(x, z)), 0.004);
+  };
+  const osso = (L, r1, r2) => (x, y, z) => { let d = caps(x, y, z, 0, -0.03, 0, 0, -L + 0.02, 0, r1, r2); d = max(d, y + 0.012, -L + 0.012 - y); return min(d, esf(x, y, z, 0, 0, 0, r1 * 0.78)); };
+  const ant = (s) => { const m = mao(s, 0.3, 0.06, 0.95), o = osso(0.42, 0.036, 0.024); return { f: (x, y, z) => min(o(x, y, z), esf(x, y, z, 0, -0.42, 0, 0.02), m.d(x, y + 0.42, z)), c: cor, fundo: -0.42 + m.fundo }; };
+  const pe = (x, y, z) => min(osso(0.42, 0.056, 0.034)(x, y, z), max(smin(elip(x, y, z, 0, -0.445, 0.05, 0.042, 0.036, 0.11), esf(x, y, z, 0, -0.42, 0, 0.034), 0.03), -0.47 - y));
+  const A = ant(1), B = ant(-1), up = osso(0.35, 0.046, 0.034), cx1 = osso(0.44, 0.078, 0.052);
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: tronco, c: cor, de: [-0.27, 0.82, -0.14], ate: [0.27, 1.58, 0.14], passo: 0.0105 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 1.56, 0], f: cabeca, c: corCab, de: [-0.13, -0.12, -0.14], ate: [0.13, 0.31, 0.1], passo: 0.0042 },
+    { nome: 'bracoD', pai: 'tronco', em: [0.225, 1.47, 0], f: up, c: cor, de: [-0.07, -0.38, -0.07], ate: [0.07, 0.07, 0.07], passo: 0.0095 },
+    { nome: 'anteD', pai: 'bracoD', em: [0, -0.355, 0], ...A, de: [-0.12, A.fundo - 0.03, -0.07], ate: [0.12, 0.06, 0.18], passo: 0.0062 },
+    { nome: 'bracoE', pai: 'tronco', em: [-0.225, 1.47, 0], f: up, c: cor, de: [-0.07, -0.38, -0.07], ate: [0.07, 0.07, 0.07], passo: 0.0095 },
+    { nome: 'anteE', pai: 'bracoE', em: [0, -0.355, 0], ...B, de: [-0.12, B.fundo - 0.03, -0.07], ate: [0.12, 0.06, 0.18], passo: 0.0062 },
+    { nome: 'coxaD', pai: 'tronco', em: [0.09, 0.9, 0], f: cx1, c: cor, de: [-0.1, -0.47, -0.1], ate: [0.1, 0.1, 0.1], passo: 0.012 },
+    { nome: 'canelaD', pai: 'coxaD', em: [0, -0.44, 0], f: pe, c: cor, de: [-0.08, -0.5, -0.09], ate: [0.08, 0.08, 0.19], passo: 0.0095 },
+    { nome: 'coxaE', pai: 'tronco', em: [-0.09, 0.9, 0], f: cx1, c: cor, de: [-0.1, -0.47, -0.1], ate: [0.1, 0.1, 0.1], passo: 0.012 },
+    { nome: 'canelaE', pai: 'coxaE', em: [0, -0.44, 0], f: pe, c: cor, de: [-0.08, -0.5, -0.09], ate: [0.08, 0.08, 0.19], passo: 0.0095 },
+  ];
+}
+
+// ──────────────────── Streamers (bonecos estilizados) ────────────────────
+// Origem no assento da cadeira; olhando para +Z. São caricaturas, não retratos.
+function pessoa({ pele, blusa, blusa2, cabelo, corCab, fone, foneLuz, oculos, bigode, boina, orelhas, olhosCor = [0.12, 0.07, 0.04] }) {
+  const cacho = (x, y, z, f, a) => fbm(x * f, y * f, z * f) * a;
+  const rosto = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 0.14, 0.0, 0.082, 0.118, 0.095); d = smin(d, elip(x, y, z, 0, 0.07, 0.025, 0.06, 0.055, 0.06), 0.05);
+    d = smin(d, caps(x, y, z, 0, 0.145, 0.092, 0, 0.108, 0.108, 0.0085, 0.0125), 0.014); d = smin(d, elip(ax, y, z, 0.013, 0.106, 0.1, 0.008, 0.006, 0.008), 0.006);
+    d = smax(d, -elip(ax, y, z, 0.032, 0.14, 0.106, 0.022, 0.014, 0.018), 0.014); d = smin(d, caps(ax, y, z, 0.014, 0.163, 0.092, 0.048, 0.163, 0.076, 0.005), 0.012);
+    d = smin(d, elip(x, y, z, 0, 0.073, 0.085, 0.024, 0.006, 0.008), 0.007); d = smin(d, elip(x, y, z, 0, 0.0635, 0.083, 0.02, 0.007, 0.008), 0.006); d = smax(d, -caps(ax, y, z, 0, 0.0688, 0.0955, 0.022, 0.0698, 0.084, 0.0012), 0.002);
+    d = smin(d, elip(ax, y, z, 0.086, 0.125, -0.005, 0.01, 0.026, 0.017), 0.01); return smin(d, caps(x, y, z, 0, -0.07, -0.02, 0, 0.05, -0.012, 0.046, 0.045), 0.03);
+  };
+  const cab = (x, y, z) => {
+    let d = 9; const ax = abs(x);
+    if (cabelo === 'cacheado') d = smax(elip(x, y, z, 0, 0.175, -0.018, 0.104, 0.108, 0.116) + cacho(x, y, z, 30, 0.024) + cacho(x, y, z, 62, 0.008), -elip(x, y, z, 0, 0.11, 0.115, 0.066, 0.082, 0.075), 0.012);
+    else if (cabelo === 'longo') { d = smax(elip(x, y, z, 0, 0.165, -0.02, 0.1, 0.108, 0.112), -elip(x, y, z, 0, 0.105, 0.115, 0.06, 0.088, 0.075), 0.01); d = smin(d, caps(ax, y, z, 0.082, 0.14, -0.02, 0.1, -0.16, 0.02, 0.032, 0.016), 0.03); d = smin(d, caps(x, y, z, 0, 0.12, -0.08, 0, -0.15, -0.09, 0.06, 0.05), 0.03); d += sin(atan2(z, x) * 40 + y * 12) * 0.0022; }
+    else d = max(elip(x, y, z, 0, 0.14, -0.022, 0.093, 0.09, 0.105) + cacho(x, y, z, 40, 0.012), z - 0.045, y - 0.18);
+    return d;
+  };
+  const Fo = (x, y, z) => { const ax = abs(x); let d = max(toro(x, y, z, 0, 0.14, -0.012, 0.124, 0.0115, 'z'), 0.15 - y); d = min(d, smax(hypot(y - 0.13, z + 0.008) - 0.047, abs(ax - 0.108) - 0.019, 0.012)); return min(d, caps(x, y, z, -0.105, 0.1, 0.01, -0.04, 0.05, 0.115, 0.0032), esf(x, y, z, -0.037, 0.049, 0.117, 0.0085)); };
+  const Oc = (x, y, z) => { if (!oculos) return 9; const ax = abs(x), L = 0.1035 - ax * 0.12; const aro = max(abs(cx(ax, y, 0, 0.033, 0.141, 0, 0.0245, 0.019, 1, 0.009)) - 0.0021, abs(z - L) - 0.0024); return min(aro, caps(x, y, z, -0.009, 0.147, 0.103, 0.009, 0.147, 0.103, 0.0018), caps(ax, y, z, 0.057, 0.148, 0.095, 0.092, 0.146, 0.0, 0.0018)); };
+  const Bg = (x, y, z) => bigode ? smin(caps(abs(x), y, z, 0.004, 0.088, 0.102, 0.045, 0.076, 0.082, 0.013, 0.005), 9, 0.01) + cacho(x, y, z, 70, 0.006) : 9;
+  const Bo = (x, y, z) => boina ? min(max(elip(x, y, z, 0, 0.215, -0.005, 0.118, 0.045, 0.128), 0.196 - y) + cacho(x, y, z, 12, 0.006), elip(x, y, z, 0, 0.202, 0.095, 0.07, 0.009, 0.05)) : 9;
+  const Or = (x, y, z) => { if (!orelhas) return 9; const ax = abs(x), X = ax - 0.07, Y = y - 0.262; return max(abs(X) * 0.86 + Y * 0.5 - 0.022, -Y - 0.022, abs(z + 0.012) - 0.009); };
+  const ol = (x, y, z) => esf(abs(x), y, z, 0.0325, 0.14, 0.0795, 0.0165);
+  const cabeca = (x, y, z) => min(rosto(x, y, z), cab(x, y, z), Fo(x, y, z), Oc(x, y, z), Bg(x, y, z), Bo(x, y, z), Or(x, y, z), ol(x, y, z));
+  const corC = (x, y, z) => {
+    const e = 0.0014, ax = abs(x);
+    if (Oc(x, y, z) < e) return mat([0.03, 0.03, 0.035], CAM.LISO, 0.2);
+    if (Fo(x, y, z) < e) return abs(abs(ax - 0.127)) < 0.004 && abs(hypot(y - 0.13, z + 0.008) - 0.03) < 0.006 ? mat(foneLuz, CAM.LISO, 0.3, 1) : mat(fone, CAM.LISO, 0.32);
+    if (Or(x, y, z) < e) return z > -0.01 && abs(ax - 0.07) < 0.012 && y < 0.265 ? mat([1, 0.6, 0.8], CAM.LISO, 0.5, 1) : mat(fone, CAM.LISO, 0.4);
+    if (Bo(x, y, z) < e) return mat([0.24, 0.22, 0.2], CAM.TECIDO, 0.9);
+    if (ol(x, y, z) < e) { const r = hypot(ax - 0.0325, y - 0.14); return r < 0.0038 ? mat([0.01, 0.01, 0.01], CAM.LISO, 0.05) : r < 0.0078 ? mat(olhosCor, CAM.LISO, 0.1) : mat([0.86, 0.84, 0.82], CAM.LISO, 0.15); }
+    if (min(cab(x, y, z), Bg(x, y, z)) < 0.0018) return mat(mix(corCab, corCab.map((q) => q * 0.45), 0.5 + ruido(x * 70, y * 70, z * 70) * 0.7), CAM.LISO, 0.5);
+    let c = mix(pele, pele.map((q, i) => q * [0.92, 0.8, 0.78][i]), 0.4 + fbm(x * 20, y * 20, z * 20)); if (abs(y - 0.069) < 0.01 && ax < 0.023 && z > 0.07) c = mix(c, [0.62, 0.3, 0.28], 0.7); if (abs(y - 0.164) < 0.0055 && ax > 0.012 && ax < 0.05 && z > 0.06) c = mix(corCab, c, 0.1);
+    if (y < 0.05 && ax < 0.05 && cabelo === 'cacheado') c = mix(c, [0.3, 0.24, 0.2], 0.12);
+    return mat(c, CAM.PELE, 0.5);
+  };
+  const tr = (x, y, z) => {
+    const ax = abs(x); let d = elip(x, y, z, 0, 0.36, 0, 0.18, 0.21, 0.115); d = smin(d, elip(x, y, z, 0, 0.1, 0.02, 0.165, 0.16, 0.13), 0.08); d = smin(d, caps(ax, y, z, 0.05, 0.51, -0.01, 0.185, 0.465, -0.005, 0.055, 0.062), 0.05);
+    d = smin(d, smin(caps(ax, y, z, 0.2, 0.45, 0, 0.25, 0.2, 0.1, 0.057, 0.047), caps(ax, y, z, 0.25, 0.2, 0.1, 0.16, 0.225, 0.36, 0.045, 0.036), 0.03), 0.03);
+    d = smin(d, caps(ax, y, z, 0.09, 0.03, 0.05, 0.12, 0.04, 0.42, 0.082, 0.066), 0.05); // pernas
+    d = smin(d, max(toro(x, y, z, 0, 0.535, -0.03, 0.085, 0.036), -z * 0.6 - 0.09), 0.03); // capuz caído
+    return d + fbm(x * 8, y * 7, z * 8) * 0.018 + sin(y * 42 + x * 16 + fbm(x * 6, y * 5, z * 6) * 9) * 0.0028;
+  };
+  const mo = (x, y, z) => { const ax = abs(x); let d = elip(ax, y, z, 0.145, 0.222, 0.405, 0.036, 0.018, 0.05); for (let i = 0; i < 4; i++) d = smin(d, caps(ax, y, z, 0.12 + i * 0.0165, 0.224, 0.43, 0.112 + i * 0.018, 0.206, 0.495 - abs(i - 1.4) * 0.006, 0.0088, 0.0068), 0.007); return smin(d, caps(ax, y, z, 0.115, 0.217, 0.39, 0.092, 0.206, 0.44, 0.0095, 0.007), 0.012); };
+  return [
+    { nome: 'tronco', em: [0, 0, 0], f: (x, y, z) => min(tr(x, y, z), mo(x, y, z)), c: (x, y, z) => mo(x, y, z) < tr(x, y, z) ? mat(pele, CAM.PELE, 0.5) : y < 0.13 && z > 0.05 ? mat([0.1, 0.11, 0.15], CAM.TECIDO, 0.9) : mat(mix(blusa, blusa2, passo(0.1, 0.3, fbm(x * 5, y * 5, z * 5))), CAM.TECIDO, 0.92), de: [-0.34, -0.09, -0.2], ate: [0.34, 0.62, 0.53], passo: 0.0125 },
+    { nome: 'cabeca', pai: 'tronco', em: [0, 0.585, 0.0], f: cabeca, c: corC, de: [-0.15, -0.2, -0.17], ate: [0.15, 0.31, 0.15], passo: 0.0048 },
+  ];
+}
+
+const zetti = () => pessoa({ pele: [0.84, 0.64, 0.54], blusa: [0.05, 0.05, 0.065], blusa2: [0.085, 0.07, 0.12], cabelo: 'cacheado', corCab: [0.085, 0.05, 0.035], fone: [0.03, 0.03, 0.035], foneLuz: [0.6, 0.3, 1], oculos: true });
+const mari = () => pessoa({ pele: [0.62, 0.42, 0.32], blusa: [0.9, 0.55, 0.72], blusa2: [0.96, 0.75, 0.85], cabelo: 'longo', corCab: [0.5, 0.1, 0.32], fone: [0.95, 0.9, 0.95], foneLuz: [1, 0.4, 0.75], orelhas: true });
+const vovo = () => pessoa({ pele: [0.8, 0.6, 0.5], blusa: [0.32, 0.36, 0.2], blusa2: [0.42, 0.32, 0.2], cabelo: 'calvo', corCab: [0.82, 0.82, 0.82], fone: [0.18, 0.12, 0.08], foneLuz: [1, 0.6, 0.2], bigode: true, boina: true, oculos: true, olhosCor: [0.2, 0.35, 0.5] });
+
+export const PERSONAGENS = { lurker, entregador, moderadora, lag, zetti, mari, vovo };
+
+// ─────────────────────────── Enfeites esculpidos ───────────────────────────
+export const ENFEITES = {
+  capivara: { // pelúcia de capivara (mascote da prateleira)
+    f(x, y, z) { const ax = abs(x); let d = elip(x, y, z, 0, 0.075, -0.03, 0.062, 0.068, 0.095); d = smin(d, cx(x, y, z, 0, 0.15, 0.06, 0.036, 0.035, 0.055, 0.032), 0.03); d = smin(d, elip(ax, y, z, 0.03, 0.19, 0.028, 0.009, 0.013, 0.008), 0.006); for (const q of [0.03, -0.09]) d = smin(d, caps(ax, y, z, 0.036, 0.05, q, 0.038, 0.01, q + 0.01, 0.02, 0.018), 0.015); d = min(d, esf(ax, y, z, 0.034, 0.164, 0.076, 0.0065)); return d + fbm(x * 90, y * 90, z * 90) * 0.0035; },
+    c(x, y, z) { if (esf(abs(x), y, z, 0.034, 0.164, 0.076, 0.0065) < 0.002) return mat([0.02, 0.02, 0.02], 0, 0.1); if (z > 0.105 && y > 0.14) return mat([0.2, 0.11, 0.07], 0, 0.7); return mat(mix([0.55, 0.33, 0.17], [0.4, 0.22, 0.11], 0.5 + fbm(x * 30, y * 30, z * 30)), 0, 0.95); },
+    de: [-0.09, -0.02, -0.15], ate: [0.09, 0.22, 0.14], passo: 0.0065,
+  },
+  urso: {
+    f(x, y, z) { const ax = abs(x); let d = elip(x, y, z, 0, 0.1, 0, 0.085, 0.1, 0.075); d = smin(d, esf(x, y, z, 0, 0.24, 0.01, 0.072), 0.02); d = smin(d, elip(x, y, z, 0, 0.222, 0.07, 0.03, 0.024, 0.025), 0.012); d = smin(d, elip(ax, y, z, 0.055, 0.3, 0.0, 0.026, 0.026, 0.014), 0.008); d = smin(d, caps(ax, y, z, 0.075, 0.15, 0.02, 0.11, 0.08, 0.07, 0.028, 0.026), 0.015); d = smin(d, caps(ax, y, z, 0.05, 0.03, 0.03, 0.08, 0.03, 0.12, 0.036, 0.034), 0.015); d = min(d, esf(ax, y, z, 0.026, 0.255, 0.073, 0.007), esf(x, y, z, 0, 0.231, 0.094, 0.0085)); return d + fbm(x * 80, y * 80, z * 80) * 0.004; },
+    c(x, y, z) { if (min(esf(abs(x), y, z, 0.026, 0.255, 0.073, 0.007), esf(x, y, z, 0, 0.231, 0.094, 0.0085)) < 0.002) return mat([0.02, 0.02, 0.02], 0, 0.15); return mat(elip(x, y, z, 0, 0.1, 0.05, 0.05, 0.06, 0.05) < 0 ? [0.95, 0.85, 0.88] : [0.92, 0.6, 0.74], 0, 0.95); },
+    de: [-0.16, -0.02, -0.1], ate: [0.16, 0.35, 0.18], passo: 0.0075,
+  },
+  gato: {
+    f(x, y, z) { const ax = abs(x); let d = elip(x, y, z, 0, 0.08, 0, 0.075, 0.07, 0.14); d = smin(d, esf(x, y, z, 0.01, 0.13, 0.13, 0.05), 0.03); const X = abs(x - 0.01) - 0.028; d = smin(d, max(abs(X) + (y - 0.18) * 0.5 - 0.012, 0.165 - y, abs(z - 0.125) - 0.008), 0.005); d = smin(d, caps(x, y, z, 0.03, 0.05, -0.13, 0.11, 0.03, 0.02, 0.018, 0.013), 0.02); d = smin(d, caps(ax, y, z, 0.035, 0.03, 0.12, 0.03, 0.02, 0.2, 0.018, 0.015), 0.02); return d + fbm(x * 70, y * 70, z * 70) * 0.004; },
+    c(x, y, z) { return mat(sin(z * 60 + fbm(x * 10, y * 10, z * 10) * 6) > 0.35 ? [0.22, 0.12, 0.06] : [0.72, 0.42, 0.18], 0, 0.95); },
+    de: [-0.14, -0.01, -0.18], ate: [0.17, 0.22, 0.24], passo: 0.008,
+  },
+};

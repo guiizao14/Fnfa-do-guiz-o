@@ -1,0 +1,22 @@
+{
+  "name": "zetti-a-ultima-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Jogo de terror 3D no navegador: sobreviva à madrugada ao vivo.",
+  "scripts": {
+    "esculpir": "node ferramentas/esculpir.mjs",
+    "assar": "node ferramentas/assar.mjs",
+    "build": "node ferramentas/build.mjs",
+    "tudo": "npm run esculpir && npm run assar && npm run sons && npm run build",
+    "dev": "node ferramentas/servir.mjs",
+    "test": "node --test \"testes/*.test.mjs\"",
+    "sons": "node ferramentas/gravar.mjs",
+    "test:jogo": "node testes/jogo.e2e.mjs",
+    "test:fps": "node testes/fps.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

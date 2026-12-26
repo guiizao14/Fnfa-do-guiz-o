@@ -1,0 +1,69 @@
+// Chat e donates. Todos os nomes são inventados (sorteados por partes), ninguém real.
+import { LOCAL } from './regras.js';
+const R = Math.random, um = (a) => a[(R() * a.length) | 0];
+const A = ['pudim', 'capiva', 'juquinha', 'zecaneta', 'nandoca', 'tatu', 'farofa', 'pinguim', 'xicara', 'biscoito', 'tamandua', 'soneca', 'pastel', 'gengibre', 'lagartixa', 'cuscuz', 'moranga', 'abajur', 'paçoca', 'ornitorrinco', 'chinelo', 'mingau', 'jabuti', 'tapioca', 'sabugo', 'goiaba', 'trovao', 'vagalume'];
+const B = ['_br', 'zin', '_tv', 'zera', '777', '_off', '2k', 'gamer', '_x', 'da_noite', '_real', '404', 'zao', '__', '_sem_sono', '99', '_insone', '3am'];
+const CORES = ['#ff6b8a', '#6bd5ff', '#ffd166', '#8aff9e', '#c49bff', '#ff9f5a', '#5affd8', '#ff7ae0', '#a9c4ff', '#e2ff6b'];
+const elenco = Array.from({ length: 46 }, () => ({ n: um(A) + um(B), c: um(CORES), s: R() < 0.22 }));
+export const alguem = () => um(elenco);
+
+export const CANAIS = [
+  { nome: 'VovoDo101', titulo: 'crochê e resenha com o vovô (natal atrasado)', tag: 'VOVÔ', cor: '#ffb35a', v: 312, cat: 'Só Na Conversa' },
+  { nome: 'mari_do_203', titulo: 'até dormir hihi ♡ !redes', tag: 'MARI', cor: '#ff7ab8', v: 1204, cat: 'Só Na Conversa' },
+  { nome: 'CamDoCorredor', titulo: 'câmera do 3º andar 24h (assombrado??)', tag: 'CORREDOR', cor: '#7affb0', v: 87, cat: 'IRL' },
+  { nome: '1zetti', titulo: 'mds, só saio às 6h · META: 300 LIVES EM 2027', tag: 'ZETTI', cor: '#b48cff', v: 530, cat: 'Só Na Conversa' },
+];
+
+const COMUM = {
+  3: ['salve zetti', 'boa noiteee', 'kkkkkkkk', 'joga o que hj?', 'mds zetti vai dormir', 'esse calor ta demais', 'F', 'liga o ventilador ai', 'primeira vez aqui, salve', 'zetti cabelo ta lindinho', 'to no trampo vendo escondido', 'faz a dancinha', 'valorize sua vida', 'cade a live de terror', 'hj vai ate as 6?', 'KKKKKKKKKKK', 'zetti le o chat', 'mds os lurkers...', 'ta quieto demais isso ai', 'bebe agua', 'e a meta de 300 lives', 'tropa do zetti', 'so eu q to com medo?', 'esse quarto ta escuro em', 'uma vez alguem me disse...', 'alguem mais ouviu isso?', 'arruma essa cama pelo amor'],
+  1: ['mariii', 'que quarto lindo', 'amei a tiara', 'canta uma pra gente', 'hihi', '♡♡♡', 'mari joga cmg', 'qual shampoo vc usa', 'to com sono mas nao vou dormir'],
+  0: ['benção vovô', 'vovô ensina o ponto alto', 'que gato lindo', 'KKKK o vovô é mito', 'feliz natal vovô', 'a arvore ainda ta montada kkk', 'vovô liga o microfone'],
+  2: ['nada aconteceu em 3 dias', 'mds que corredor feio', 'apagou a luz?', 'vi um gato', 'essa cam é fake', 'quem mora no 305?', 'alguem limpa esse chao'],
+};
+const ALERTA = {
+  entregador: {
+    0: ['VOVÔ QUEM É ESSE NA COZINHA', 'tem um motoboy parado na porta do vovo???', 'vovô vc pediu comida?', 'o cara de capacete nao se mexe'],
+    1: ['MARI ATRAS DE VC', 'mari pediu comida? kkkk', 'quem é o cara de capacete', 'ele ta SORRINDO dentro do capacete'],
+    2: ['TEM ALGUEM NO CORREDOR', 'o entregador ta indo pro 304', 'zetti FECHA A PORTA', 'ele ta com uma sacola pingando', 'zetti vc pediu alguma coisa??'],
+  },
+  lurker: {
+    1: ['tem um olho ali no escuro??', 'MARI embaixo... tem alguem agachado', 'aquilo é uma pelucia né', 'ta respirando gente'],
+    2: ['tem um bicho agachado no corredor', 'vi dois olhos', 'ele ta so assistindo...', 'pega a lanterna zetti'],
+  },
+  moderadora: {
+    0: ['quem é a mulher atras do vovo', 'vovô tem uma moça ai', 'o olho dela é VERDE'],
+    1: ['mari tem uma mulher ai', 'nao olha nao olha nao olha', 'ela ta cantando', 'fui banido por perguntar quem é ela'],
+  },
+  lag: {
+    0: ['travou', 'vovô travou kkkk', 'tem um manequim ali??', 'F internet do vovo'],
+    1: ['caiu a live?', 'travou tudo', 'o manequim mudou de lugar', 'mari tua net'],
+    2: ['cam do corredor bugou', 'ele se mexe qnd trava', 'NAO SE MEXE QND ELE CHEGAR', 'ta carregando a cara dele'],
+  },
+};
+const NO_QUARTO = {
+  lurker: ['ZETTI TEM ALGUEM NO SEU QUARTO', 'atras de vc atras de vc', 'a lanterna zetti', 'que barulho é esse', 'NAO É O VENTILADOR'],
+  moderadora: ['<mensagem apagada pela moderadora>'],
+  lag: ['tra', 'travo', 'travou aq', 'F', 'zetti nao se mex'],
+  entregador: ['A PORTA ZETTI A PORTA', 'ta ouvindo isso???', 'FECHA FECHA FECHA', 'ele ta batendo na porta'],
+};
+const ALIVIO = ['mds que susto', 'KKKKKKKKKKKKK', 'clipa isso', 'CLIPAAAA', 'ele foi embora?', 'quase morri aqui', 'to tremendo', 'zetti é brabo', 'F coração'];
+const BAIXA = ['zetti tua luz ta piscando', 'olha a bateria', 'desliga a lanterna', 'vai cair a luz ai', 'sai do pc um pouco pra recarregar'];
+
+export function falaComum(live) { const l = live >= 0 ? live : R() < 0.62 ? 3 : (R() * 3) | 0; const q = alguem(); return { l, q, t: um(COMUM[l]) }; }
+export function falaBicho(id, local) { if (local === LOCAL.QUARTO) return { l: 3, q: alguem(), t: um(NO_QUARTO[id]), apagada: id === 'moderadora' }; const x = ALERTA[id]?.[local]; return x ? { l: local, q: alguem(), t: um(x) } : null; }
+export const falaPorta = () => ({ l: R() < 0.5 ? 2 : 3, q: alguem(), t: um(NO_QUARTO.entregador) });
+export const falaAlivio = () => ({ l: 3, q: alguem(), t: um(ALIVIO) });
+export const falaBaixa = () => ({ l: 3, q: alguem(), t: um(BAIXA) });
+
+const DON = [
+  [2, 'compra um ventilador novo'], [5, 'manda salve pra minha vó que ta assistindo'], [3.5, 'zetti fala que o meu time é ruim'], [10, 'hoje vc bate a meta'], [1, 'era pra ser cem mas sou pobre'], [7.77, 'se vc ler isso tem alguem atras de vc. brincadeira'], [5, 'vai arrumar essa cama'], [4, 'qual foi a última vez que vc dormiu'], [20, 'pro lanche. só não pede de madrugada'], [2.5, 'que barulho foi esse no seu microfone'], [3, 'da um grito ai'], [6, 'eu tb ouvi'], [12, 'valorize sua vida, é a única que você tem'],
+];
+const DON_BICHO = {
+  entregador: { n: ['Entregador_304', 'SEU PEDIDO', 'motoca_sem_rosto'], v: 6.66, t: ['tô chegando', 'já estou no seu andar', 'seu pedido saiu para entrega', 'deixa a porta aberta', 'tem alguém em casa?'] },
+  lurker: { n: ['lurker0', 'so_assistindo', '_____'], v: 0.01, t: ['eu vejo você daqui', 'apaga a luz', 'eu assisto você todo dia', 'não liga a lanterna'] },
+  moderadora: { n: ['MODERADORA', 'mod_da_casa'], v: 13.13, t: ['olha pra mim', 'você quebrou as regras', 'abre os olhos', 'vim te visitar'] },
+  lag: { n: ['l̷a̷g̷', 'USUARIO_INVALIDO', 'NaN'], v: 404, t: ['você vai se me me me mexer', 'não pisca', 'recon necta ndo', 'estou no seu quarto quarto quarto'] },
+};
+export const donateComum = () => { const [v, t] = um(DON); return { n: alguem().n, v, t, mau: false }; };
+export const donateBicho = (id) => { const d = DON_BICHO[id]; return { n: um(d.n), v: d.v, t: um(d.t), mau: true, id }; };
+export const reais = (v) => 'R$ ' + v.toFixed(2).replace('.', ',');

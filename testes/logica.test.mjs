@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Partida, entradaVazia, IDS } from '../src/logica.js';
+import { ESCONDERIJOS, PORTA_POS, NOITES, HORA_SEG, LOCAL, yawPara, pitchPara, difAng } from '../src/regras.js';
+
+function semente(s) { return () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// Robô que joga reagindo ao que ouve e vê, com atraso de reação e chance de erro.
+export function jogar({ noite = 0, niveis = null, seed = 1, reacao = 0.8, erro = 0, estilo = 'normal' }) {
+  const rng = semente(seed), eventos = [];
+  const p = new Partida({ noite, niveis, rng, emitir: (t, d) => eventos.push([p?.t ?? 0, t, d]) });
+  const e = entradaVazia();
+  const dt = 1 / 30;
+  let percebido = {}, pc = 0, minBat = 100;
+  const giro = 4.2 * dt; // velocidade de giro humana (rad/s)
+  while (!p.fim && p.t < 400) {
+    e.porta = false; e.mexeu = 0;
+    const b = p.bichos;
+    if (estilo === 'parado') { p.passo(dt, e); continue; }
+    if (estilo === 'trancado') { e.porta = !p.portaFechada; p.passo(dt, e); continue; }
+    if (estilo === 'viciado') { e.modo = 'pc'; e.live = 3; p.passo(dt, e); continue; }
+    // percepção com atraso
+    const ativo = {
+      lag: b.lag.local === LOCAL.QUARTO, moderadora: b.moderadora.local === LOCAL.QUARTO,
+      entregador: b.entregador.fase === 'andando' || b.entregador.fase === 'batendo', lurker: b.lurker.fase === 'sala',
+    };
+    for (const id of IDS) {
+      if (!ativo[id]) { percebido[id] = undefined; continue; }
+      if (percebido[id] === undefined) percebido[id] = p.t + reacao * (0.7 + rng() * 0.6) + (rng() < erro ? 9 : 0);
+    }
+    const ve = (id) => percebido[id] !== undefined && p.t >= percebido[id];
+    let alvo = null, mexer = true;
+    e.olhos = false; e.lanterna = false;
+    if (ve('lag')) { mexer = false; }
+    else if (ve('moderadora')) { e.olhos = true; }
+    else if (ve('entregador') && !p.portaFechada) { e.modo = 'quarto'; alvo = PORTA_POS; }
+    else if (ve('lurker')) { e.modo = 'quarto'; alvo = ESCONDERIJOS[b.lurker.esc].pos; }
+    else if (p.portaFechada && !ativo.entregador) { e.modo = 'quarto'; alvo = PORTA_POS; }
+    else {
+      // alterna entre vigiar as lives e descansar a bateria
+      pc -= dt;
+      if (pc <= 0) { e.modo = e.modo === 'pc' ? 'quarto' : 'pc'; pc = e.modo === 'pc' ? 6 + rng() * 5 : 3 + rng() * 3; e.live = e.modo === 'pc' ? Math.floor(rng() * 4) : -1; e.mexeu += 0.2; }
+    }
+    if (mexer && alvo) {
+      const dy = difAng(yawPara(alvo), e.yaw), dp = pitchPara(alvo) - e.pitch;
+      e.yaw += Math.sign(dy) * Math.min(Math.abs(dy), giro); e.pitch += Math.sign(dp) * Math.min(Math.abs(dp), giro);
+      e.mexeu += 0.3;
+      if (Math.abs(dy) < 0.15) {
+        if (alvo === PORTA_POS) e.porta = true; else e.lanterna = true;
+      }
+    }
+    p.passo(dt, e);
+    minBat = Math.min(minBat, p.bateria);
+  }
+  return { p, eventos, minBat };
+}
+
+function taxa(op, n = 120) {
+  let v = 0; const m = {};
+  for (let s = 1; s <= n; s++) { const { p } = jogar({ ...op, seed: s * 7919 }); if (p.fim?.tipo === 'vitoria') v++; else m[p.apagao ? 'apagao' : p.fim?.por] = (m[p.apagao ? 'apagao' : p.fim?.por] || 0) + 1; }
+  return { taxa: v / n, m };
+}
+
+test('quem não faz nada perde em todas as noites', () => {
+  for (let n = 0; n < NOITES.length; n++) assert.ok(taxa({ noite: n, estilo: 'parado' }, 60).taxa <= 0.05, `noite ${n + 1}`);
+});
+test('ficar só no PC não vence', () => { assert.ok(taxa({ noite: 0, estilo: 'viciado' }, 60).taxa <= 0.05); });
+test('trancar a porta a noite toda acaba com a bateria', () => {
+  for (let s = 1; s < 40; s++) { const { p } = jogar({ noite: 0, estilo: 'trancado', seed: s }); assert.equal(p.fim.tipo, 'morte'); }
+});
+test('jogador atento consegue vencer todas as noites, e a dificuldade cresce', () => {
+  const r = NOITES.map((_, noite) => taxa({ noite, reacao: 0.75 }));
+  const med = NOITES.map((_, noite) => taxa({ noite, reacao: 1.6, erro: 0.06 }));
+  console.log('atento :', r.map((x) => x.taxa.toFixed(2)).join(' '), JSON.stringify(r.map((x) => x.m)));
+  console.log('mediano:', med.map((x) => x.taxa.toFixed(2)).join(' '), JSON.stringify(med.map((x) => x.m)));
+  assert.ok(r[0].taxa > 0.9); assert.ok(r[4].taxa > 0.35);
+  assert.ok(med[0].taxa > med[2].taxa && med[2].taxa > med[4].taxa);
+});
+test('todos os bichos aparecem a partir da noite 2 e nunca exigem coisas impossíveis juntas', () => {
+  for (let noite = 1; noite < 6; noite++) for (let seed = 1; seed < 25; seed++) {
+    const p = new Partida({ noite, rng: semente(seed) }); const e = entradaVazia();
+    while (!p.fim && p.t < 300) {
+      p.passo(1 / 20, e); const b = p.bichos;
+      const lag = b.lag.local === 3, mod = b.moderadora.local === 3, lur = b.lurker.local === 3, ent = b.entregador.fase === 'andando' || b.entregador.fase === 'batendo';
+      assert.ok(!(lag && (mod || lur || ent)) && !(mod && (lur || ent)));
+    }
+  }
+  const vistos = new Set();
+  for (let s = 1; s < 30; s++) for (const [, t, d] of jogar({ noite: 1, seed: s, reacao: 0.7 }).eventos) if (t === 'entrou' || t === 'entregadorVem') vistos.add(d.id || 'entregador');
+  assert.equal(vistos.size, 4);
+});
+test('LAG: parado sobrevive, mexer mata', () => {
+  for (const mexe of [false, true]) {
+    const p = new Partida({ niveis: { lag: 10 }, rng: semente(3) }); const e = entradaVazia(); let saiu = false;
+    p.emitir = (t) => { if (t === 'saiu') saiu = true; };
+    while (!p.fim && !saiu && p.t < 200) { e.mexeu = mexe && p.bichos.lag.fase === 'presente' ? 0.05 : 0; p.passo(1 / 60, e); }
+    assert.equal(saiu, !mexe); if (mexe) assert.equal(p.fim.por, 'lag');
+  }
+});
+test('MODERADORA: olhos fechados salva, abertos bane', () => {
+  for (const fecha of [true, false]) {
+    const p = new Partida({ niveis: { moderadora: 10 }, rng: semente(4) }); const e = entradaVazia(); let saiu = false;
+    p.emitir = (t) => { if (t === 'saiu') saiu = true; };
+    while (!p.fim && !saiu && p.t < 200) { e.olhos = fecha && p.exclusivo === 'moderadora'; p.passo(1 / 60, e); }
+    assert.equal(saiu, fecha);
+  }
+});
+test('apagão: acaba a energia, desliga a porta e termina em morte ou amanhecer', () => {
+  const p = new Partida({ noite: 0, rng: semente(9) }); const e = entradaVazia(); p.bateria = 0.01; p.portaFechada = true; p.passo(1 / 60, { ...e, lanterna: true });
+  assert.equal(p.energia, false); assert.equal(p.portaFechada, false);
+  while (!p.fim) p.passo(1 / 60, e);
+  assert.equal(p.fim.tipo, 'morte');
+  const q = new Partida({ noite: 0, rng: semente(9) }); q.t = HORA_SEG * 6 - 3; q.hora = 5; q.bateria = 0.001; while (!q.fim) q.passo(1 / 60, { ...e, lanterna: true });
+  assert.equal(q.fim.tipo, 'vitoria');
+});
