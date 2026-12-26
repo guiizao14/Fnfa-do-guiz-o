@@ -6,7 +6,7 @@ import { clamp } from './regras.js';
 const L = 1280, A = 720, E = 1.5;
 const F = '"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif', FM = 'Consolas, "Cascadia Mono", monospace';
 export const RET = { grade: [[14, 48, 462, 260], [484, 48, 462, 260], [14, 316, 462, 260], [484, 316, 462, 260]], aberta: [14, 48, 932, 528], chat: [960, 48, 306, 528], info: [0, 584, 1280, 136], alerta: [240, 70, 480, 150], fecha: [890, 56, 48, 28] };
-const CAIXA = [968, 492, 290, 33]; // onde se digita no chat
+const CAIXA = [968, 541, 290, 32]; // onde se digita no chat
 const BANIR = [968, 446, 290, 90]; // mensagem amaldiçoada, no pé do chat
 const norm = (r) => new THREE.Vector4(r[0] / L, r[1] / A, r[2] / L, r[3] / A);
 const dentro = (r, x, y) => x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3];
@@ -43,7 +43,7 @@ export class PC {
     const { g } = this.chat; g.fillStyle = '#13111f'; g.fillRect(0, 0, 306, 528); g.fillStyle = '#1b1830'; g.fillRect(0, 0, 306, 30); const f = this.aberta >= 0 ? CANAIS[this.aberta] : null; tx(g, f ? 'CHAT · ' + f.nome : 'CHAT · TODOS OS CANAIS', 153, 20, `700 12px ${F}`, '#cfc6ee', 'center');
     const mal = this.mal; let y = mal ? 392 : 482; const ms = this.msgs.filter((m) => !f || m.l === this.aberta || m.sis); g.save(); g.beginPath(); g.rect(0, 32, 306, 460); g.clip();
     for (let i = ms.length - 1; i >= 0 && y > 20; i--) {
-      const m = ms[i], c = CANAIS[m.l], pre = m.sis ? '' : m.q.n + ': ', tag = f || m.sis ? 0 : 1; g.font = `700 13px ${F}`; let x0 = 10; const wt = tag ? g.measureText(c.tag).width * 0.74 + 12 : 0, wn = g.measureText(pre).width + (m.q?.s ? 15 : 0); g.font = `13px ${F}`; const pal = m.t.split(' '), ls = []; let l = '', larg = 286 - wt - wn;
+      const m = ms[i], c = CANAIS[m.l], pre = m.sis ? '' : m.q.n + ': ', tag = f || m.sis ? 0 : 1; g.font = `700 13px ${F}`; let x0 = 10; const wt = tag ? g.measureText(c.tag).width * 0.74 + 12 : 0, wn = g.measureText(pre).width + (m.q?.s ? 15 : 0); g.font = `13px ${F}`; const pal = m.t.split(' ').flatMap((p) => (p.length > 26 ? p.match(/.{1,26}/g) : p)), ls = []; let l = '', larg = 286 - wt - wn;
       for (const p of pal) { const t = l ? l + ' ' + p : p; if (g.measureText(t).width > larg && l) { ls.push(l); l = p; larg = 286; } else l = t; } ls.push(l); y -= ls.length * 17 + 4; let yy = y + 15;
       if (m.sis) { g.fillStyle = m.cor || '#3a1430'; g.fillRect(0, y, 306, ls.length * 17 + 5); }
       if (tag) { cx(g, x0, yy - 11, wt - 5, 14, 3, c.cor + '38'); tx(g, c.tag, x0 + 4, yy - 0.5, `700 9.5px ${F}`, c.cor); x0 += wt; } if (m.q?.s) { cx(g, x0, yy - 10, 11, 11, 2.5, '#8b4dff'); tx(g, '★', x0 + 1.6, yy - 1, `9px ${F}`, '#fff'); x0 += 15; }

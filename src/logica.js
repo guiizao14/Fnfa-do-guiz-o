@@ -30,10 +30,12 @@ export class Partida {
     this.energia = true;
     this.apagao = null;
     this.portaFechada = false;
+    this.portaT = 9; // há quanto tempo a porta está como está
+    this.firme = 0;
     this.fim = null; // { tipo:'morte'|'vitoria', por }
     this.respiro = 0;
     this.subs = 0;
-    this.meta = niveis ? 14 : this.cfg.meta;
+    this.meta = niveis ? 24 : this.cfg.meta;
     this.extra = false; // passou das 6h sem bater a meta
     this.pedido = null;
     this.proxPedido = 13 + rng() * 6;
@@ -84,8 +86,8 @@ export class Partida {
     this.t += dt;
     const h = Math.floor(this.t / HORA_SEG);
     if (h >= HORAS) {
-      if (this.subs >= this.meta || !this.energia) { this.fim = { tipo: 'vitoria' }; this.emitir('vitoria', {}); return; }
-      if (!this.extra) { this.extra = true; this.emitir('horaExtra', { faltam: this.meta - this.subs }); }
+      if (this.subs >= this.meta) { this.fim = { tipo: 'vitoria' }; this.emitir('vitoria', {}); return; }
+      if (!this.extra && this.energia) { this.extra = true; this.emitir('horaExtra', { faltam: this.meta - this.subs }); }
     } else if (h !== this.hora) {
       this.hora = h;
       this.emitir('hora', { hora: h });
@@ -94,8 +96,9 @@ export class Partida {
     if (!this.energia) return;
 
     // porta
-    if (e.porta && this.bichos.entregador.forcando > 0) { this.bichos.entregador.forcando = 0; this.emitir('segurou', {}); } else if (e.porta) {
-      this.portaFechada = !this.portaFechada;
+    this.portaT += dt; this.firme -= dt;
+    if (e.porta && this.bichos.entregador.forcando > 0) { this.bichos.entregador.forcando = 0; this.firme = 1.2; this.emitir('segurou', {}); } else if (e.porta && this.firme <= 0) { // logo depois de segurar, apertar E de novo não abre
+      this.portaFechada = !this.portaFechada; this.portaT = 0;
       this.emitir('porta', { fechada: this.portaFechada });
     }
     this.olhosT = e.olhos ? this.olhosT + dt : 0;
@@ -194,7 +197,8 @@ export class Partida {
       this.energia = false;
       this.portaFechada = false;
       this.apagao = { t: 0, fim: 11 + this.rng() * 9, musica: false };
-      for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; }
+      for (const b of Object.values(this.bichos)) { b.local = LOCAL.FORA; b.fase = 'longe'; b.passo = -1; b.forcando = 0; }
+      this.pedido = this.maldita = null;
       this.emitir('apagao', {});
     }
   }
@@ -265,7 +269,7 @@ export class Partida {
   }
 
   _sair(b, motivo) {
-    b.local = LOCAL.FORA; b.passo = -1; b.fase = 'longe'; b.t = 0; b.pronto = false;
+    b.local = LOCAL.FORA; b.passo = -1; b.fase = 'longe'; b.t = 0; b.pronto = false; b.forcando = 0;
     b.prox = this._tempo(b.id) * 1.05;
     this.respiro = Math.max(this.respiro, lerp(3.4, 1.1, this.nivel(b.id) / 20));
     this.emitir('saiu', { id: b.id, motivo });
@@ -275,7 +279,10 @@ export class Partida {
     const b = this.bichos.entregador;
     if (b.fase === 'andando') {
       b.t += dt;
-      if (b.t >= b.abre && this.portaFechada) { b.abre = Infinity; this.portaFechada = false; this.emitir('portaSozinha', { fechada: false, perigo: true }); }
+      if (b.t >= b.abre) { // uma chance só, e nunca desfaz o que o jogador acabou de fazer
+        b.abre = Infinity;
+        if (this.portaFechada && this.portaT > 0.9) { this.portaFechada = false; this.portaT = 0; this.emitir('portaSozinha', { fechada: false, perigo: true }); }
+      }
       if (b.t < b.dur) return;
       b.t = 0;
       if (this.portaFechada) {
@@ -292,7 +299,7 @@ export class Partida {
       if (b.t >= b.forca) { b.forca = Infinity; b.forcando = lerp(2.3, 1.35, this.dureza / 5); this.emitir('forcou', { dur: b.forcando }); }
       if (b.forcando > 0 && (b.forcando -= dt) <= 0) this.portaFechada = false;
       if (!this.portaFechada) { b.fase = 'dentro'; b.t = 0; b.dur = 0.4; this.emitir('entregadorEntrou', {}); return; }
-      if (b.t >= b.dur) this._sair(b, 'porta');
+      if (b.t >= b.dur && !(b.forcando > 0)) this._sair(b, 'porta');
     } else if (b.fase === 'dentro') {
       b.t += dt;
       if (b.t >= b.dur) this._morrer('entregador');

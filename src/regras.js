@@ -48,12 +48,12 @@ export const BICHOS = {
 
 // Nível de cada bicho por noite (0 a 20) e quanto ele sobe por hora.
 export const NOITES = [
-  { nome: 'NOITE 1', sub: 'só mais uma live', meta: 8, n: { entregador: 6, lurker: 6, moderadora: 1, lag: 0 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 1.4, lag: 0 } },
-  { nome: 'NOITE 2', sub: 'que calor é esse', meta: 11, n: { entregador: 9, lurker: 9, moderadora: 6, lag: 5 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.6, lag: 0.8 } },
-  { nome: 'NOITE 3', sub: 'tem alguém no corredor', meta: 14, n: { entregador: 11, lurker: 11, moderadora: 10, lag: 9 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', meta: 17, n: { entregador: 14, lurker: 14, moderadora: 13, lag: 12 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 5', sub: 'a última live', meta: 20, n: { entregador: 17, lurker: 16, moderadora: 16, lag: 15 }, sobe: { entregador: 0.5, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
-  { nome: 'NOITE 6', sub: 'pesadelo', meta: 24, n: { entregador: 20, lurker: 20, moderadora: 19, lag: 19 }, sobe: { entregador: 0, lurker: 0, moderadora: 0.2, lag: 0.2 } },
+  { nome: 'NOITE 1', sub: 'só mais uma live', meta: 18, n: { entregador: 6, lurker: 6, moderadora: 1, lag: 0 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 1.4, lag: 0 } },
+  { nome: 'NOITE 2', sub: 'que calor é esse', meta: 20, n: { entregador: 9, lurker: 9, moderadora: 6, lag: 5 }, sobe: { entregador: 0.5, lurker: 0.5, moderadora: 0.6, lag: 0.8 } },
+  { nome: 'NOITE 3', sub: 'tem alguém no corredor', meta: 22, n: { entregador: 11, lurker: 11, moderadora: 10, lag: 9 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 4', sub: 'o chat sabe de alguma coisa', meta: 24, n: { entregador: 14, lurker: 14, moderadora: 13, lag: 12 }, sobe: { entregador: 0.6, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 5', sub: 'a última live', meta: 25, n: { entregador: 17, lurker: 16, moderadora: 16, lag: 15 }, sobe: { entregador: 0.5, lurker: 0.6, moderadora: 0.6, lag: 0.6 } },
+  { nome: 'NOITE 6', sub: 'pesadelo', meta: 26, n: { entregador: 20, lurker: 20, moderadora: 19, lag: 19 }, sobe: { entregador: 0, lurker: 0, moderadora: 0.2, lag: 0.2 } },
 ];
 
 // Consumo da bateria do PC, em % por segundo.

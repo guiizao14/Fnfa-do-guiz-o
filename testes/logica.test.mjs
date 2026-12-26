@@ -117,8 +117,17 @@ test('apagão: acaba a energia, desliga a porta e termina em morte ou amanhecer'
   assert.equal(p.energia, false); assert.equal(p.portaFechada, false);
   while (!p.fim) p.passo(1 / 60, e);
   assert.equal(p.fim.tipo, 'morte');
-  const q = new Partida({ noite: 0, rng: semente(9) }); q.t = HORA_SEG * 6 - 3; q.hora = 5; q.bateria = 0.001; while (!q.fim) q.passo(1 / 60, { ...e, lanterna: true });
+  const q = new Partida({ noite: 0, rng: semente(9) }); q.t = HORA_SEG * 6 - 3; q.hora = 5; q.subs = 99; q.bateria = 0.001; while (!q.fim) q.passo(1 / 60, { ...e, lanterna: true });
   assert.equal(q.fim.tipo, 'vitoria');
+  for (const t of [HORA_SEG * 6 - 3, HORA_SEG * 6 + 5]) { const s = new Partida({ noite: 3, rng: semente(9) }); s.t = t; s.hora = 5; s.bateria = 0.001; while (!s.fim) s.passo(1 / 60, { ...e, lanterna: true }); assert.equal(s.fim.tipo, 'morte', 'sem a meta, ficar no escuro não vence'); }
+});
+
+test('porta: não desfaz o que o jogador acabou de fazer, e segurar vale por um instante', () => {
+  const nova = () => { const ev = [], p = new Partida({ noite: 5, rng: semente(4), emitir: (t) => ev.push(t) }); p.proxPorta = p.proxPedido = p.proxMaldita = 1e9; for (const id of IDS) p.bichos[id].prox = 1e9; return { p, ev, b: p.bichos.entregador }; }, e = entradaVazia(), anda = (p, s, q = e) => { for (let i = 0; i < s * 60; i++) p.passo(1 / 60, q); };
+  let { p, ev, b } = nova(); Object.assign(b, { fase: 'andando', t: 0, dur: 4, abre: 1 }); anda(p, 1.5); p.passo(1 / 60, { ...e, porta: true }); anda(p, 1); assert.ok(p.portaFechada, 'fechou depois do ponto: continua fechada'); assert.ok(!ev.includes('portaSozinha'));
+  ({ p, ev, b } = nova()); p.portaFechada = true; Object.assign(b, { fase: 'andando', t: 0, dur: 4, abre: 1 }); anda(p, 1.2); assert.ok(!p.portaFechada && ev.includes('portaSozinha'), 'fechada desde antes: destranca');
+  ({ p, ev, b } = nova()); p.portaFechada = true; Object.assign(b, { fase: 'batendo', t: 0, dur: 1.2, forca: 0.5, forcando: 0 }); anda(p, 0.7); assert.ok(b.forcando > 0); p.passo(1 / 60, { ...e, porta: true }); anda(p, 0.15); p.passo(1 / 60, { ...e, porta: true }); anda(p, 0.2); assert.ok(p.portaFechada && !p.fim, 'apertar E duas vezes não abre');
+  ({ p, ev, b } = nova()); p.portaFechada = true; Object.assign(b, { fase: 'batendo', t: 0, dur: 1, forca: 0.8, forcando: 0 }); anda(p, 5); assert.equal(p.fim?.por, 'entregador', 'ignorar o aviso tem preço');
 });
 
 test('nunca usar o PC esvazia a live e perde', () => { for (let n = 0; n < NOITES.length; n++) { let v = 0, vazia = 0; for (let s = 1; s <= 25; s++) { const { p } = jogar({ noite: n, seed: s * 131, reacao: 0.5, estilo: 'semPc' }); if (p.fim.tipo === 'vitoria') v++; if (p.fim.motivo === 'vazia') vazia++; } assert.equal(v, 0, `noite ${n + 1}: ${v} vitórias sem PC`); assert.ok(vazia > 0); } });

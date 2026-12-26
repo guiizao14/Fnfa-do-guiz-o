@@ -56,12 +56,12 @@ export class Elenco {
       else if (id === 'moderadora') this._moderadora(p, b, yaw, t);
       else if (id === 'lag') this._lag(p, b, t);
     }
-    this._vulto(dt);
+    this._vulto(dt, g);
   }
 
   // Aparição de susto: some sozinha e não faz parte da partida
   vulto(id, x, y, z, ry, dur, sala) { this.vt = { id, x, y, z, ry, T: dur, sala }; }
-  _vulto(dt) { const v = this.vt; if (!v) return; if ((v.T -= dt) <= 0) { this.vt = null; return; } const p = this.p(v.id); this._em(v.id, v.x, v.y, v.z, v.ry, v.sala); if (v.sala === 'quarto') POSE[v.id].ataque(p.P, 1, this.t); else POSE[v.id].parado(p.P, this.t); p.mat.uniforms.uSome.value = 0; }
+  _vulto(dt, g) { const v = this.vt; if (!v) return; const q = g?.bichos[v.id]; if (!g || !g.energia || q.local >= LOCAL.QUARTO || (v.id === 'entregador' && q.fase !== 'longe')) { this.vt = null; return; } if ((v.T -= dt) <= 0) { this.vt = null; return; } const p = this.p(v.id); this._em(v.id, v.x, v.y, v.z, v.ry, v.sala); if (v.sala === 'quarto') POSE[v.id].ataque(p.P, 1, this.t); else POSE[v.id].parado(p.P, this.t); p.mat.uniforms.uSome.value = 0; }
 
   _streamers(yaw) {
     const t = this.t, { zetti, mari, vovo } = this.m.pessoas;
@@ -108,7 +108,7 @@ export class Elenco {
   }
   // Apagão: ele fica parado na porta, o rosto acendendo e apagando no ritmo da caixinha
   naPorta(t) { const k = S(t * 2.1) * S(t * 5.3) > -0.25 ? 1 : 0.05; this._em('entregador', 1.12, 0, 3.12, PI + 0.32, 'quarto'); const p = this.p('entregador'); POSE.entregador.parado(p.P, t); p.mat.uniforms.uOlho.value = 2.6 * k; p.mat.uniforms.uBrilho.value = 1.8; p.mat.uniforms.uSome.value = 0; }
-  parar() { this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
+  parar() { this.vt = null; this.ataque = null; for (const k of Object.keys(POSE)) this.p(k).raiz.visible = false; }
   exibir(id, x, y, z, ry, sala = 'quarto', t = this.t) { this._em(id, x, y, z, ry, sala); POSE[id].parado(this.p(id).P, t); }
 }
 export { POSE };

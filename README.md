@@ -26,14 +26,14 @@ Para jogar por um link, ative o GitHub Pages em *Settings → Pages → Deploy f
 | A / D | girar a cadeira |
 | Esc | pausar |
 
-No celular aparecem botões na tela.
+No celular aparecem botões na tela, e tocar na caixa do chat abre o teclado.
 
 ## A noite
 
-- **Meta de subs.** Cada noite tem uma meta. Se der 6h e ela não bateu, a live não acaba: os bichos ficam piores até você bater.
+- **Meta de subs.** Cada noite tem uma meta, de 18 subs na primeira a 26 na sexta. Se der 6h e ela não bateu, a live não acaba: os bichos ficam piores até você bater.
 - **Pedidos do chat.** "Ilumina a janela", "fica 5 segundos de olho fechado", "abre a gaveta"... Cumprir a tempo dá 3 subs. Ignorar espanta viewers e chama um deles.
 - **Mensagem amaldiçoada.** Aparece em vermelho no chat do PC. Clique em BANIR antes que ela chame alguém.
-- **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e segure com E.
+- **A porta mexe sozinha.** Ela abre e fecha quando quer. E quem está do outro lado pode forçar: olhe para ela e aperte E para segurar.
 - **A gaveta do criado-mudo** tem alguma coisa. Nem sempre é boa.
 - Há segredos escondidos no quarto, no chat e no relógio.
 
